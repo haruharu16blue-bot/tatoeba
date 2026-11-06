@@ -1,0 +1,54 @@
+// 教科と単元の一覧。単元を増やすときはここに足す。
+// 中身が試作の単元は draft: true にしておくと、画面に「試作」と出る。
+
+import { SKILLS } from "@/lib/skills";
+import type { Subject, Unit } from "@/lib/types";
+import { chemEquation } from "@/lib/units/chem-equation";
+import { essayGist } from "@/lib/units/essay-gist";
+import { historyCause } from "@/lib/units/history-cause";
+import { linearEquation } from "@/lib/units/linear-equation";
+import { linearFunction } from "@/lib/units/linear-function";
+import { presentPerfect } from "@/lib/units/present-perfect";
+import { quadratic } from "@/lib/units/quadratic";
+
+export const SUBJECTS: Subject[] = [
+  { id: "math", name: "数学" },
+  { id: "english", name: "英語" },
+  { id: "science", name: "理科" },
+  { id: "japanese", name: "国語" },
+  { id: "social", name: "社会" },
+];
+
+export const UNITS: Unit[] = [
+  linearEquation,
+  quadratic,
+  linearFunction,
+  presentPerfect,
+  chemEquation,
+  essayGist,
+  historyCause,
+];
+
+export const unitById = (id: string) => UNITS.find((u) => u.id === id);
+export const subjectName = (id: string) => SUBJECTS.find((s) => s.id === id)?.name ?? "";
+export const stepOf = (unit: Unit, stepId: string) => unit.steps.find((s) => s.id === stepId);
+
+// データの食い違いは、起動時ではなくテストで見つける（lib/catalog.test.ts）
+export function catalogProblems(): string[] {
+  const problems: string[] = [];
+  const skillIds = new Set(SKILLS.map((s) => s.id));
+  const unitIds = new Set<string>();
+  for (const u of UNITS) {
+    if (unitIds.has(u.id)) problems.push(`単元IDが重複: ${u.id}`);
+    unitIds.add(u.id);
+    if (!u.ready) continue;
+    const stepIds = new Set(u.steps.map((s) => s.id));
+    for (const s of u.steps) if (!skillIds.has(s.skill)) problems.push(`${u.id}/${s.id}: 未登録のスキル ${s.skill}`);
+    for (const q of u.diagnostic) {
+      if (q.options.filter((o) => o.mistakeStep === null).length !== 1) problems.push(`${u.id}: 正解が1つでない診断問題「${q.prompt.slice(0, 20)}」`);
+      for (const o of q.options) if (o.mistakeStep && !stepIds.has(o.mistakeStep)) problems.push(`${u.id}: 存在しない手順 ${o.mistakeStep}`);
+    }
+    if (!u.makePractice) problems.push(`${u.id}: 演習がない`);
+  }
+  return problems;
+}

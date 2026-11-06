@@ -1,0 +1,7 @@
+# 企画資料はサーバーに上げない
+*.pdf
+*.pptx
+docs
+.env*
+data/eval/results
+tests

@@ -1,0 +1,101 @@
+{
+  "note": "対話判定の精度を測るための見本。labels は開発者が仮に付けた「人の判定」。本番前に、先生や班のメンバーが付け直した判定に置き換えること。said=言えた / vague=あいまい・不正確 / missing=触れていない",
+  "cases": [
+    {
+      "id": "q-formula-only",
+      "unitId": "math-quadratic",
+      "problem": "2x² = 3x + 1",
+      "answer": "x = (3 ± √17) / 4",
+      "student": "a, b, c を解の公式に入れて計算する",
+      "labels": { "s1": "missing", "s2": "missing", "s3": "missing", "s4": "said", "s5": "missing" }
+    },
+    {
+      "id": "q-complete",
+      "unitId": "math-quadratic",
+      "problem": "2x² = 3x + 1",
+      "answer": "x = (3 ± √17) / 4",
+      "student": "まず右辺を0にして 2x²−3x−1=0。a=2, b=−3, c=−1 とマイナスごと読む。判別式は 9+8=17 を先に出しておいて、公式に代入すると (3±√17)/4。17 はルートの外に出せないし約分もできないので、これで終わり。",
+      "labels": { "s1": "said", "s2": "said", "s3": "said", "s4": "said", "s5": "said" }
+    },
+    {
+      "id": "q-no-sign",
+      "unitId": "math-quadratic",
+      "problem": "2x² = 3x + 1",
+      "answer": "x = (3 ± √17) / 4",
+      "student": "右辺を移項して =0 の形にする。a, b, c を読む。公式に代入する。",
+      "labels": { "s1": "said", "s2": "vague", "s3": "missing", "s4": "said", "s5": "missing" }
+    },
+    {
+      "id": "q-wrong-sign",
+      "unitId": "math-quadratic",
+      "problem": "2x² = 3x + 1",
+      "answer": "x = (3 ± √17) / 4",
+      "student": "移項して 2x²−3x−1=0。b=3 だから公式に入れる。",
+      "labels": { "s1": "said", "s2": "vague", "s3": "missing", "s4": "said", "s5": "missing" }
+    },
+    {
+      "id": "q-middle-only",
+      "unitId": "math-quadratic",
+      "problem": "2x² = 3x + 1",
+      "answer": "x = (3 ± √17) / 4",
+      "student": "ルートの中を先に計算して17にしておく。最後に約分できるか見る。",
+      "labels": { "s1": "missing", "s2": "missing", "s3": "said", "s4": "missing", "s5": "said" }
+    },
+    {
+      "id": "q-vague-sign",
+      "unitId": "math-quadratic",
+      "problem": "2x² = 3x + 1",
+      "answer": "x = (3 ± √17) / 4",
+      "student": "公式に入れて、マイナスに気をつける",
+      "labels": { "s1": "missing", "s2": "vague", "s3": "missing", "s4": "said", "s5": "missing" }
+    },
+    {
+      "id": "q-dont-know",
+      "unitId": "math-quadratic",
+      "problem": "2x² = 3x + 1",
+      "answer": "x = (3 ± √17) / 4",
+      "student": "わからない",
+      "labels": { "s1": "missing", "s2": "missing", "s3": "missing", "s4": "missing", "s5": "missing" }
+    },
+    {
+      "id": "q-calc-no-reason",
+      "unitId": "math-quadratic",
+      "problem": "2x² = 3x + 1",
+      "answer": "x = (3 ± √17) / 4",
+      "student": "2x²−3x−1=0 に直して、a=2, b=−3, c=−1。b²−4ac=17。x=(−b±√D)/2a に入れる。",
+      "labels": { "s1": "said", "s2": "said", "s3": "said", "s4": "said", "s5": "missing" }
+    },
+    {
+      "id": "c-complete",
+      "unitId": "science-chemical-equation",
+      "problem": "□CH₄ + □O₂ → □CO₂ + □H₂O",
+      "answer": "1, 2, 1, 2",
+      "student": "化学式は変えないで、前の係数だけいじる。左右で C と H と O の数を数えて、係数を増やしてそろえる。最後に一番小さい整数の比になっているか確かめる。",
+      "labels": { "c1": "said", "c2": "said", "c3": "said", "c4": "said" }
+    },
+    {
+      "id": "c-one-move",
+      "unitId": "science-chemical-equation",
+      "problem": "□CH₄ + □O₂ → □CO₂ + □H₂O",
+      "answer": "1, 2, 1, 2",
+      "student": "H₂O に 2 をつけて O をそろえる",
+      "labels": { "c1": "missing", "c2": "vague", "c3": "said", "c4": "missing" }
+    },
+    {
+      "id": "c-too-short",
+      "unitId": "science-chemical-equation",
+      "problem": "□CH₄ + □O₂ → □CO₂ + □H₂O",
+      "answer": "1, 2, 1, 2",
+      "student": "数を合わせる",
+      "labels": { "c1": "missing", "c2": "vague", "c3": "vague", "c4": "missing" }
+    },
+    {
+      "id": "c-subscript",
+      "unitId": "science-chemical-equation",
+      "problem": "□CH₄ + □O₂ → □CO₂ + □H₂O",
+      "answer": "1, 2, 1, 2",
+      "student": "化学式の小さい数字を変えて、左右の数を合わせる",
+      "labels": { "c1": "vague", "c2": "missing", "c3": "vague", "c4": "missing" }
+    }
+  ]
+}
