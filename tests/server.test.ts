@@ -86,7 +86,7 @@ describe("傾向の文章", () => {
     expect(numbersAreGrounded("符号で7回間違えています。", tally)).toBe(false);
   });
   it("オフライン版は、単元をまたいだ共通点を言う", () => {
-    expect(offlineTrend(tally)).toContain("二次方程式と一次方程式");
+    expect(offlineTrend(tally)).toContain("二次方程式・一次方程式");
   });
 });
 

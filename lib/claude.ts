@@ -57,16 +57,16 @@ export async function callJson<S extends z.ZodType>(opts: {
       ms: Date.now() - started,
     }),
   );
-  if (res.stop_reason === "refusal") throw new Error("AIが応答を断りました");
-  if (!res.parsed_output) throw new Error("AIの出力を読み取れませんでした");
+  if (res.stop_reason === "refusal") throw new Error("AIが返事をしませんでした。書き方を変えて、もう一度送ってください");
+  if (!res.parsed_output) throw new Error("AIの返事を読み取れませんでした。もう一度送ってください");
   return res.parsed_output as z.infer<S>;
 }
 
 // APIの失敗を、画面に出せる短い日本語にする
 export function errorMessage(e: unknown): string {
   if (e instanceof Anthropic.AuthenticationError) return "APIキーが正しくありません";
-  if (e instanceof Anthropic.RateLimitError) return "AIが混み合っています。少し待ってからもう一度";
-  if (e instanceof Anthropic.APIConnectionError) return "AIに接続できませんでした";
+  if (e instanceof Anthropic.RateLimitError) return "AIが混み合っています。少し待ってから、もう一度送ってください";
+  if (e instanceof Anthropic.APIConnectionError) return "AIにつながりませんでした。通信を確認してください";
   if (e instanceof Anthropic.APIError) return `AIのエラー（${e.status}）`;
   return (e as Error).message ?? "不明なエラー";
 }

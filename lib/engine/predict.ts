@@ -40,7 +40,7 @@ export function recommend(events: LearnEvent[], now = Date.now(), units: Unit[] 
             unitId: u.id,
             kind: "review",
             skill: skillId,
-            reason: `「${name}」で${sc.mistakes}回つまずいています。この単元で復習しましょう。`,
+            reason: `「${name}」で${sc.mistakes}回間違えています。`,
             focusSteps: focus.filter((id) => (steps.get(`${u.id}/${id}`)?.level ?? "untried") !== "solid"),
             priority: weakness(sc),
           }
@@ -48,7 +48,7 @@ export function recommend(events: LearnEvent[], now = Date.now(), units: Unit[] 
             unitId: u.id,
             kind: "ahead",
             skill: skillId,
-            reason: `他の単元で「${name}」につまずいています。この単元にも同じ手順が出てくるので、先に練習しておくと効果的です。`,
+            reason: `「${name}」を使う単元です（未着手）。`,
             focusSteps: focus,
             // まだ解いていない単元は、苦手になる前に手を打てるので少し優先
             priority: weakness(sc) * 1.2,

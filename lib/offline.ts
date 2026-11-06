@@ -11,7 +11,7 @@ export function offlineExplain(unit: Unit, req: ExplainRequest): ExplainResponse
     sections: unit.steps.map((s) => ({
       stepId: s.id,
       text: req.weakSteps.includes(s.id)
-        ? `${s.text}。ここはあなたが間違えやすい手順です。考えるヒント：${s.fallbackQuestion}`
+        ? `${s.text}。（間違えやすい手順）ヒント：${s.fallbackQuestion}`
         : `${s.text}。`,
     })),
   };
@@ -34,7 +34,7 @@ export function offlineDialogue(unit: Unit, req: DialogueRequest): DialogueRespo
   return {
     steps,
     focus: target?.id ?? null,
-    question: target ? target.fallbackQuestion : "全部の手順を自分の言葉で説明できました。その説明、もう友達に教えられるね。",
+    question: target ? target.fallbackQuestion : "全部の手順を説明できました。",
     blocked: 0,
   };
 }
@@ -50,7 +50,7 @@ export function offlineTrend(req: TrendRequest): string {
   const units = [...new Set(same.map((t) => t.unitTitle))];
   const total = same.reduce((a, t) => a + t.count, 0);
   if (units.length > 1) {
-    return `「${top.skillName}」で、${units.join("と")}をまたいで合わせて${total}回つまずいています。単元が違っても同じ力が原因なので、ここを練習すると両方まとめて良くなります。`;
+    return `「${top.skillName}」で計${total}回間違えています（${units.join("・")}）。`;
   }
-  return `「${top.stepText}」で${top.count}回間違えています。この手順は他の単元にも出てくるので、先に練習しておくと効果的です。`;
+  return `「${top.stepText}」で${top.count}回間違えています。`;
 }

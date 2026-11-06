@@ -1,10 +1,10 @@
 "use client";
 
-// ノート風の部品。shadcn/ui の部品（Button・Card）に、付箋・はんこ・蛍光ペンの見た目と動きを足したもの
+// 画面で使い回す部品。飾りは控えめにし、色は公式ロゴ（墨・青・生成り）に合わせる
 
 import { motion } from "motion/react";
+import { LogoMark } from "@/components/brand/Logo";
 import { Button as ShadButton } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import type { Level } from "@/lib/engine/mastery";
 import { LEVEL_LABEL } from "@/lib/engine/mastery";
 import type { StepStatus, SubjectId } from "@/lib/types";
@@ -12,76 +12,45 @@ import { cn } from "@/lib/utils";
 
 export const STATUS_LABEL: Record<StepStatus, string> = { said: "言えた", vague: "あいまい", missing: "まだ" };
 
-// はんこの色（言えた=緑ペン、あいまい=オレンジ、まだ=赤ペン）
-const STATUS_STAMP: Record<StepStatus, string> = {
-  said: "border-pen-green text-pen-green",
-  vague: "border-primary text-primary",
-  missing: "border-pen-red/70 text-pen-red/80",
+const STATUS_STYLE: Record<StepStatus, string> = {
+  said: "bg-good/10 text-good",
+  vague: "bg-marker/40 text-ink",
+  missing: "bg-muted text-muted-foreground",
 };
-const LEVEL_STAMP: Record<Level, string> = {
-  untried: "border-muted-foreground/40 text-muted-foreground",
-  weak: "border-pen-red text-pen-red",
-  shaky: "border-primary text-primary",
-  solid: "border-pen-green text-pen-green",
-};
-// 蛍光ペンの色
-const LEVEL_MARKER: Record<Level, string> = {
-  untried: "bg-muted-foreground/25",
-  weak: "bg-[#ffb3a8]",
-  shaky: "bg-marker",
-  solid: "bg-[#a8e6bd]",
+const LEVEL_STYLE: Record<Level, { tag: string; bar: string }> = {
+  untried: { tag: "bg-muted text-muted-foreground", bar: "bg-input" },
+  weak: { tag: "bg-bad/10 text-bad", bar: "bg-bad/70" },
+  shaky: { tag: "bg-marker/40 text-ink", bar: "bg-marker" },
+  solid: { tag: "bg-good/10 text-good", bar: "bg-good" },
 };
 
-export const SUBJECT_STYLE: Record<SubjectId, { dot: string; tab: string }> = {
-  math: { dot: "bg-ink-blue", tab: "bg-[#dbe7f7] text-ink-blue" },
-  english: { dot: "bg-[#7a5bb5]", tab: "bg-[#ebe3f7] text-[#5b3f94]" },
-  science: { dot: "bg-pen-green", tab: "bg-[#dcf1e4] text-pen-green" },
-  japanese: { dot: "bg-pen-red", tab: "bg-[#f9e0dd] text-pen-red" },
-  social: { dot: "bg-[#b07a12]", tab: "bg-[#f6ead0] text-[#8a5d00]" },
+export const SUBJECT_DOT: Record<SubjectId, string> = {
+  math: "bg-ink-blue",
+  english: "bg-[#7b6aa8]",
+  science: "bg-good",
+  japanese: "bg-bad",
+  social: "bg-[#a8822e]",
 };
 
-// はんこ。出てくるときに「ポン」と押す動き
-function Stamp({ children, className, delay = 0 }: { children: React.ReactNode; className: string; delay?: number }) {
-  return (
-    <motion.span
-      initial={{ scale: 1.8, opacity: 0, rotate: -14 }}
-      animate={{ scale: 1, opacity: 1, rotate: -6 }}
-      transition={{ type: "spring", stiffness: 500, damping: 22, delay }}
-      className={cn(
-        "inline-block shrink-0 rounded-md border-2 px-1.5 py-px font-hand text-xs font-semibold leading-tight",
-        className,
-      )}
-    >
-      {children}
-    </motion.span>
-  );
+const tagClass = "inline-flex shrink-0 items-center rounded-full px-2 py-0.5 text-xs font-medium";
+
+export function StatusTag({ status }: { status: StepStatus }) {
+  return <span className={cn(tagClass, STATUS_STYLE[status])}>{STATUS_LABEL[status]}</span>;
 }
 
-export function StatusTag({ status, delay }: { status: StepStatus; delay?: number }) {
-  return (
-    <Stamp key={status} className={STATUS_STAMP[status]} delay={delay}>
-      {STATUS_LABEL[status]}
-    </Stamp>
-  );
+export function LevelTag({ level }: { level: Level }) {
+  return <span className={cn(tagClass, LEVEL_STYLE[level].tag)}>{LEVEL_LABEL[level]}</span>;
 }
 
-export function LevelTag({ level, delay }: { level: Level; delay?: number }) {
+// 進み具合の細い棒。左から伸びる
+export function Meter({ value, level }: { value: number; level: Level }) {
   return (
-    <Stamp key={level} className={LEVEL_STAMP[level]} delay={delay}>
-      {LEVEL_LABEL[level]}
-    </Stamp>
-  );
-}
-
-// 蛍光ペンで引いたような進み具合のバー。左から伸びる
-export function Meter({ value, level, delay = 0 }: { value: number; level: Level; delay?: number }) {
-  return (
-    <div className="h-2.5 w-full overflow-hidden rounded-full bg-muted">
+    <div className="h-1 w-full overflow-hidden rounded-full bg-muted">
       <motion.div
-        className={cn("h-full rounded-[3px_8px_4px_10px]", LEVEL_MARKER[level])}
+        className={cn("h-full rounded-full", LEVEL_STYLE[level].bar)}
         initial={{ width: 0 }}
         animate={{ width: `${Math.round(value * 100)}%` }}
-        transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1], delay }}
+        transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
       />
     </div>
   );
@@ -89,85 +58,51 @@ export function Meter({ value, level, delay = 0 }: { value: number; level: Level
 
 type Tone = "primary" | "ink" | "plain";
 
-// 大きいボタン。押すと少し沈む
 export function Button({
-  tone = "ink",
+  tone = "primary",
   className,
   children,
   ...rest
 }: Omit<React.ComponentProps<typeof ShadButton>, "variant" | "size"> & { tone?: Tone }) {
   const style =
     tone === "primary"
-      ? "bg-primary text-primary-foreground shadow-[0_3px_0_#b8560c] hover:bg-primary/90"
+      ? "bg-primary text-primary-foreground hover:bg-primary/90"
       : tone === "ink"
-        ? "bg-ink text-white shadow-[0_3px_0_#000] hover:bg-ink/90"
-        : "border-input bg-card text-foreground shadow-[0_3px_0_var(--input)] hover:bg-muted";
+        ? "bg-ink text-white hover:bg-ink/90"
+        : "border-input bg-card text-foreground hover:bg-muted";
   return (
-    <ShadButton
-      {...rest}
-      className={cn("h-12 w-full rounded-xl text-base font-bold active:translate-y-[3px] active:shadow-none", style, className)}
-    >
+    <ShadButton {...rest} className={cn("h-12 w-full rounded-xl text-[15px] font-semibold", style, className)}>
       {children}
     </ShadButton>
   );
 }
 
-// 紙のカード（shadcn の Card に紙の影を足したもの）
-export function Paper({ children, className }: { children: React.ReactNode; className?: string }) {
-  return (
-    <Card className={cn("gap-0 px-4 py-4 shadow-[0_1px_0_var(--border),0_10px_24px_-16px_rgba(80,50,0,0.35)] ring-border", className)}>
-      {children}
-    </Card>
-  );
+export function Card({ children, className }: { children: React.ReactNode; className?: string }) {
+  return <div className={cn("rounded-2xl border border-border bg-card p-5", className)}>{children}</div>;
 }
 
-// 付箋。少し傾けてテープで貼ってある。触ると少し持ち上がる
-export function Sticky({
-  children,
-  className,
-  tilt = -1.2,
-}: {
-  children: React.ReactNode;
-  className?: string;
-  tilt?: number;
-}) {
-  return (
-    <motion.div
-      initial={{ opacity: 0, y: 12, rotate: tilt * 3 }}
-      animate={{ opacity: 1, y: 0, rotate: tilt }}
-      whileHover={{ rotate: 0, y: -2 }}
-      transition={{ type: "spring", stiffness: 260, damping: 20 }}
-      className={cn(
-        "tape relative rounded-sm bg-sticky p-5 text-sticky-ink shadow-[0_12px_24px_-14px_rgba(107,82,0,0.6)]",
-        className,
-      )}
-    >
-      {children}
-    </motion.div>
-  );
+// 補足・おすすめの囲み
+export function Note({ children, className }: { children: React.ReactNode; className?: string }) {
+  return <div className={cn("rounded-2xl bg-accent p-5 text-foreground", className)}>{children}</div>;
 }
 
-// 吹き出し。AI（タトエバ）は手書きの文字、自分は青ペン
-export function Bubble({ who, children }: { who: "ai" | "me"; children: React.ReactNode }) {
+export function Bubble({ who, children }: { who: "app" | "me"; children: React.ReactNode }) {
   return (
     <motion.div
-      layout
-      initial={{ opacity: 0, y: 10, scale: 0.96 }}
-      animate={{ opacity: 1, y: 0, scale: 1 }}
-      transition={{ type: "spring", stiffness: 380, damping: 28 }}
-      className={cn("flex items-end gap-2", who === "me" ? "justify-end" : "justify-start")}
+      initial={{ opacity: 0, y: 6 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.2 }}
+      className={cn("flex items-end gap-2.5", who === "me" ? "justify-end" : "justify-start")}
     >
-      {who === "ai" && (
-        <span className="mb-1 grid size-8 shrink-0 place-items-center rounded-full bg-primary font-hand text-sm font-semibold text-white">
-          タ
+      {who === "app" && (
+        <span className="mb-0.5 grid size-8 shrink-0 place-items-center rounded-full border border-border bg-card">
+          <LogoMark className="h-4" />
         </span>
       )}
       <div
         className={cn(
-          "max-w-[80%] whitespace-pre-wrap rounded-2xl px-4 py-2.5 leading-relaxed",
-          who === "me"
-            ? "rounded-br-sm bg-ink-blue text-white"
-            : "rounded-bl-sm border border-border bg-card font-hand text-[1.05rem] shadow-sm",
+          "max-w-[80%] whitespace-pre-wrap rounded-2xl px-4 py-2.5 text-[15px] leading-relaxed",
+          who === "me" ? "rounded-br-md bg-primary text-primary-foreground" : "rounded-bl-md border border-border bg-card",
         )}
       >
         {children}
@@ -176,9 +111,25 @@ export function Bubble({ who, children }: { who: "ai" | "me"; children: React.Re
   );
 }
 
-export function BackLink({ onClick, label = "ホームへ" }: { onClick: () => void; label?: string }) {
+// 返事を待っている間の点
+export function Typing() {
   return (
-    <button onClick={onClick} className="mb-4 text-sm text-muted-foreground hover:text-foreground">
+    <span className="flex h-5 items-center gap-1" aria-label="考え中">
+      {[0, 1, 2].map((i) => (
+        <motion.span
+          key={i}
+          className="size-1.5 rounded-full bg-muted-foreground"
+          animate={{ opacity: [0.25, 1, 0.25] }}
+          transition={{ duration: 1, repeat: Infinity, delay: i * 0.15 }}
+        />
+      ))}
+    </span>
+  );
+}
+
+export function BackLink({ onClick, label = "もどる" }: { onClick: () => void; label?: string }) {
+  return (
+    <button onClick={onClick} className="mb-6 text-sm text-muted-foreground transition-colors hover:text-foreground">
       ← {label}
     </button>
   );
@@ -186,18 +137,22 @@ export function BackLink({ onClick, label = "ホームへ" }: { onClick: () => v
 
 export function SectionTitle({ children, note }: { children: React.ReactNode; note?: string }) {
   return (
-    <div className="mb-2 flex items-baseline justify-between gap-2 border-b border-dashed border-input pb-1">
-      <h2 className="font-hand text-base font-semibold text-foreground">{children}</h2>
+    <div className="mb-3 flex items-baseline justify-between gap-2">
+      <h2 className="text-sm font-semibold text-muted-foreground">{children}</h2>
       {note && <span className="text-xs text-muted-foreground">{note}</span>}
     </div>
   );
 }
 
-// 子要素を少しずつ時間差で出す
+// 画面の切り替え・リストの出方（控えめ）
+export const fade = {
+  initial: { opacity: 0, y: 8 },
+  animate: { opacity: 1, y: 0 },
+  exit: { opacity: 0 },
+  transition: { duration: 0.2, ease: "easeOut" as const },
+};
+
 export const stagger = {
-  container: { hidden: {}, show: { transition: { staggerChildren: 0.06 } } },
-  item: {
-    hidden: { opacity: 0, y: 10 },
-    show: { opacity: 1, y: 0, transition: { type: "spring" as const, stiffness: 320, damping: 26 } },
-  },
+  container: { hidden: {}, show: { transition: { staggerChildren: 0.04 } } },
+  item: { hidden: { opacity: 0, y: 6 }, show: { opacity: 1, y: 0, transition: { duration: 0.2 } } },
 };

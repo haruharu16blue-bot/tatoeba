@@ -1,28 +1,12 @@
 import type { Metadata, Viewport } from "next";
-import { Klee_One, Zen_Maru_Gothic } from "next/font/google";
 import { Toaster } from "@/components/ui/sonner";
 import "./globals.css";
 
-// 本文は丸ゴシック、手書きっぽい所（AIの吹き出し・見出し）は教科書体
-const maru = Zen_Maru_Gothic({
-  variable: "--font-maru",
-  weight: ["400", "500", "700"],
-  subsets: ["latin"],
-  display: "swap",
-  preload: false,
-});
-
-const klee = Klee_One({
-  variable: "--font-klee",
-  weight: ["400", "600"],
-  subsets: ["latin"],
-  display: "swap",
-  preload: false,
-});
+// 文字は端末の標準の日本語ゴシック（外部フォントを読み込まないので速く、ビルドも安定する）
 
 export const metadata: Metadata = {
   title: "タトエバ",
-  description: "答えずに、聞き返すAI（デモ）",
+  description: "答えずに、聞き返すAI",
   applicationName: "タトエバ",
   appleWebApp: { title: "タトエバ", statusBarStyle: "default" },
   // URLを知っている人だけに見せるので、検索エンジンには載せない
@@ -35,10 +19,10 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="ja" className={`${maru.variable} ${klee.variable} h-full antialiased`}>
+    <html lang="ja" className="h-full antialiased">
       <body className="flex min-h-full flex-col">
         {children}
-        <Toaster position="top-center" richColors />
+        <Toaster position="top-center" />
       </body>
     </html>
   );

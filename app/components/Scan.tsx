@@ -1,19 +1,18 @@
 "use client";
 
-// 答案を撮る：×やチェックの付いた問題をAIが読み取り、本人が確認してから記録する。
-// AIが使えないときは、手で選んで記録できる（仮の入口）。
+// 答案を記録する：写真から ×・✓ の付いた問題を読み取り、本人が確かめてから記録する。
+// 読み取りが使えないときは、手で選んで記録できる。
 
-import { Camera, PenLine } from "lucide-react";
-import { motion } from "motion/react";
+import { Camera } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
-import { Lottie } from "@/components/lottie/Lottie";
 import { ai } from "@/lib/ai";
 import { UNITS, unitById } from "@/lib/catalog";
 import type { ScanResponse } from "@/lib/contracts";
 import type { Settings } from "@/lib/store";
 import type { NewLearnEvent } from "@/lib/types";
-import { Button, Paper, SectionTitle } from "./ui";
+import { cn } from "@/lib/utils";
+import { Button, Card, SectionTitle, Typing } from "./ui";
 
 type Item = ScanResponse["items"][number] & { keep: boolean };
 
@@ -33,6 +32,7 @@ async function shrink(file: File): Promise<{ base64: string; mediaType: "image/j
 }
 
 const readyUnits = UNITS.filter((u) => u.ready);
+const selectClass = "h-11 w-full rounded-xl border border-input bg-card px-3 text-[15px] disabled:bg-muted disabled:text-muted-foreground";
 
 function StepPicker(props: {
   unitId: string | null;
@@ -42,12 +42,8 @@ function StepPicker(props: {
   const unit = props.unitId ? unitById(props.unitId) : undefined;
   return (
     <div className="grid gap-2 sm:grid-cols-2">
-      <select
-        value={props.unitId ?? ""}
-        onChange={(e) => props.onChange(e.target.value || null, null)}
-        className="rounded-lg border-2 border-input bg-card p-2"
-      >
-        <option value="">単元を選ぶ</option>
+      <select value={props.unitId ?? ""} onChange={(e) => props.onChange(e.target.value || null, null)} className={selectClass}>
+        <option value="">単元</option>
         {readyUnits.map((u) => (
           <option key={u.id} value={u.id}>
             {u.title}
@@ -58,7 +54,7 @@ function StepPicker(props: {
         value={props.stepId ?? ""}
         disabled={!unit}
         onChange={(e) => props.onChange(props.unitId, e.target.value || null)}
-        className="rounded-lg border-2 border-input bg-card p-2 disabled:bg-muted"
+        className={selectClass}
       >
         <option value="">つまずいた手順</option>
         {unit?.steps.map((s) => (
@@ -86,17 +82,17 @@ export function Scan(props: {
   // チェックマークの意味は先生によって違う。最初に本人に聞く
   if (!settings.checkMeans) {
     return (
-      <section className="space-y-4">
-        <h1 className="font-hand text-[1.7rem] font-semibold">はじめに確認させてください</h1>
-        <p>あなたの先生は、答案の ✓（チェック）をどちらの意味で付けますか？</p>
-        <div className="grid grid-cols-2 gap-3">
-          <Button tone="plain" className="h-20 flex-col gap-0" onClick={() => onSettings({ checkMeans: "correct" })}>
-            <span className="font-hand text-2xl text-pen-green">✓</span>
-            <span className="text-sm">正解の印</span>
+      <section className="space-y-6">
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight">はじめに</h1>
+          <p className="mt-2 leading-relaxed text-muted-foreground">あなたの先生は、答案の ✓ をどちらの意味で付けますか？</p>
+        </div>
+        <div className="grid grid-cols-2 gap-2">
+          <Button tone="plain" onClick={() => onSettings({ checkMeans: "correct" })}>
+            ✓ ＝ 正解
           </Button>
-          <Button tone="plain" className="h-20 flex-col gap-0" onClick={() => onSettings({ checkMeans: "wrong" })}>
-            <span className="font-hand text-2xl text-pen-red">✓</span>
-            <span className="text-sm">間違い・要復習の印</span>
+          <Button tone="plain" onClick={() => onSettings({ checkMeans: "wrong" })}>
+            ✓ ＝ 間違い
           </Button>
         </div>
         <p className="text-xs text-muted-foreground">あとから変えられます。</p>
@@ -121,7 +117,7 @@ export function Scan(props: {
       const img = await shrink(file);
       const res = await ai.scan({ imageBase64: img.base64, mediaType: img.mediaType, checkMeans: settings.checkMeans! });
       if (!res) {
-        setError("写真の読み取りにはAIの接続が必要です。下の「手で記録する」を使ってください。");
+        setError("AIにつながっていないため、写真を読み取れません。下から手で記録してください。");
         return;
       }
       setItems(res.items.map((it) => ({ ...it, keep: !it.correct && Boolean(it.unitId && it.stepId) })));
@@ -137,78 +133,81 @@ export function Scan(props: {
   const save = () => {
     const keep = (items ?? []).filter((x) => x.keep && x.unitId && x.stepId);
     onEvent(keep.map((x) => record(x.unitId!, x.stepId!)));
-    toast.success(`${keep.length}件を記録しました`);
+    toast(`${keep.length}件を記録しました`);
     setItems(null);
   };
 
   const saveManual = () => {
     if (!manual.unitId || !manual.stepId) return;
     onEvent(record(manual.unitId, manual.stepId));
-    toast.success("記録しました");
+    toast("記録しました");
     setManual({ unitId: manual.unitId, stepId: null });
   };
 
   const off = aiReady === false;
 
   return (
-    <section className="space-y-6">
+    <section className="space-y-10">
       <div>
-        <h1 className="font-hand text-[1.7rem] font-semibold">答案を撮る</h1>
-        <p className="mt-1 text-sm text-muted-foreground">×や✓の付いた問題をAIが読み取ります。名前は読み取らず、画像は読み取り後すぐに捨てます。</p>
+        <h1 className="text-2xl font-bold tracking-tight">答案</h1>
+        <p className="mt-2 text-[15px] leading-relaxed text-muted-foreground">
+          テストの ×・✓ が付いた問題を AI が読み取り、間違えた手順を記録します。
+        </p>
       </div>
 
-      <motion.label
-        whileHover={off ? undefined : { scale: 1.01 }}
-        whileTap={off ? undefined : { scale: 0.99 }}
-        className={`block w-full rounded-2xl border-2 border-dashed p-8 text-center ${
-          off ? "border-input bg-muted/50 text-muted-foreground" : "cursor-pointer border-primary/60 bg-accent text-accent-foreground"
-        }`}
-      >
-        {loading ? (
-          <span className="flex flex-col items-center gap-2">
-            <Lottie name="thinking" size={120} height={44} loop />
-            <span className="font-hand font-semibold">読み取り中…</span>
-          </span>
-        ) : (
-          <span className="flex flex-col items-center gap-2">
-            <Camera className="size-9" />
-            <span className="font-bold">写真を撮る・選ぶ</span>
-            {off && <span className="text-xs">AI未接続のため使えません</span>}
-          </span>
-        )}
-        <input
-          type="file"
-          accept="image/*"
-          capture="environment"
-          className="hidden"
-          disabled={loading || off}
-          onChange={(e) => {
-            pick(e.target.files?.[0]);
-            e.target.value = "";
-          }}
-        />
-      </motion.label>
+      <div className="space-y-3">
+        <label
+          className={cn(
+            "flex h-36 w-full flex-col items-center justify-center gap-2 rounded-2xl border border-dashed text-center transition-colors",
+            off ? "border-input text-muted-foreground" : "cursor-pointer border-primary/40 bg-card text-primary hover:bg-accent/60",
+          )}
+        >
+          {loading ? (
+            <>
+              <Typing />
+              <span className="text-sm">読み取っています</span>
+            </>
+          ) : (
+            <>
+              <Camera className="size-6" strokeWidth={1.8} />
+              <span className="text-[15px] font-semibold">写真から読み取る</span>
+              {off && <span className="text-xs">AI未接続のため使えません</span>}
+            </>
+          )}
+          <input
+            type="file"
+            accept="image/*"
+            capture="environment"
+            className="hidden"
+            disabled={loading || off}
+            onChange={(e) => {
+              pick(e.target.files?.[0]);
+              e.target.value = "";
+            }}
+          />
+        </label>
+        <p className="text-xs leading-relaxed text-muted-foreground">
+          名前は読み取らず、写真は保存しません。✓ の意味：{settings.checkMeans === "correct" ? "正解" : "間違い"}（
+          <button className="underline underline-offset-2" onClick={() => onSettings({ checkMeans: null })}>
+            変更
+          </button>
+          ）
+        </p>
+      </div>
 
-      <p className="text-xs text-muted-foreground">
-        ✓ の意味：{settings.checkMeans === "correct" ? "正解" : "間違い・要復習"}{" "}
-        <button className="underline" onClick={() => onSettings({ checkMeans: null })}>
-          変更
-        </button>
-      </p>
-
-      {error && <p className="rounded-xl border border-pen-red/30 bg-[#fdeceb] p-3 text-sm text-pen-red">{error}</p>}
+      {error && <p className="rounded-xl bg-bad/10 px-4 py-3 text-sm text-bad">{error}</p>}
 
       {items && (
         <div className="space-y-3">
-          <SectionTitle>読み取り結果を確認してください</SectionTitle>
-          {items.length === 0 && <p className="text-sm text-muted-foreground">問題を見つけられませんでした。</p>}
+          <SectionTitle>読み取った問題</SectionTitle>
+          {items.length === 0 && <p className="text-sm text-muted-foreground">問題が見つかりませんでした。</p>}
           <ul className="space-y-2">
             {items.map((it, i) => (
-              <motion.li key={i} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.05 }}>
-                <Paper className="space-y-2 text-sm">
-                  <div className="flex items-start gap-2">
-                    <span className={`font-hand text-xl font-semibold ${it.correct ? "text-pen-green" : "text-pen-red"}`}>{MARK[it.mark]}</span>
-                    <span className="flex-1">{it.problem}</span>
+              <li key={i}>
+                <Card className="space-y-3 text-sm">
+                  <div className="flex items-start gap-3">
+                    <span className={cn("text-lg leading-none font-semibold", it.correct ? "text-good" : "text-bad")}>{MARK[it.mark]}</span>
+                    <span className="flex-1 leading-relaxed">{it.problem}</span>
                   </div>
                   {!it.correct && (
                     <>
@@ -217,42 +216,36 @@ export function Scan(props: {
                         stepId={it.stepId}
                         onChange={(unitId, stepId) => update(i, { unitId, stepId, keep: Boolean(unitId && stepId) })}
                       />
-                      <label className="flex items-center gap-2">
+                      <label className="flex items-center gap-2 text-muted-foreground">
                         <input
                           type="checkbox"
                           checked={it.keep}
                           disabled={!it.unitId || !it.stepId}
                           onChange={(e) => update(i, { keep: e.target.checked })}
-                          className="size-4 accent-primary"
+                          className="size-4 accent-[var(--ink-blue)]"
                         />
                         記録する
                       </label>
                     </>
                   )}
-                </Paper>
-              </motion.li>
+                </Card>
+              </li>
             ))}
           </ul>
-          <Button tone="primary" onClick={save} disabled={!items.some((x) => x.keep)}>
-            確認したものを記録する
+          <Button onClick={save} disabled={!items.some((x) => x.keep)}>
+            記録する
           </Button>
         </div>
       )}
 
       <div>
-        <SectionTitle>
-          <span className="flex items-center gap-1.5">
-            <PenLine className="size-4" />
-            手で記録する
-          </span>
-        </SectionTitle>
-        <Paper className="space-y-3">
-          <p className="text-xs text-muted-foreground">返ってきたテストの×を、単元と手順を選んで1問ずつ記録できます。</p>
+        <SectionTitle>手で記録する</SectionTitle>
+        <div className="space-y-2">
           <StepPicker unitId={manual.unitId} stepId={manual.stepId} onChange={(unitId, stepId) => setManual({ unitId, stepId })} />
-          <Button tone="ink" onClick={saveManual} disabled={!manual.unitId || !manual.stepId}>
+          <Button tone="plain" onClick={saveManual} disabled={!manual.unitId || !manual.stepId}>
             記録する
           </Button>
-        </Paper>
+        </div>
       </div>
     </section>
   );

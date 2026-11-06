@@ -4,24 +4,20 @@
 
 @custom-variant dark (&:is(.dark *));
 
-/* ノート風の色。生成りの紙・墨・付箋のオレンジ・赤ペン・ボールペンの青・蛍光ペン */
+/* 公式ロゴの色に合わせる：墨・ボールペンの青・生成り。黄はごく少しだけ */
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-maru), "Hiragino Maru Gothic ProN", "Yu Gothic UI", sans-serif;
-  --font-hand: var(--font-klee), "Klee One", serif;
-  --font-heading: var(--font-maru), sans-serif;
+  --font-sans:
+    "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic UI", "Meiryo", system-ui, sans-serif;
+  --font-heading: var(--font-sans);
   --font-mono: ui-monospace, monospace;
 
-  --color-paper: var(--paper);
-  --color-grid: var(--grid);
   --color-ink: var(--ink);
   --color-ink-blue: var(--ink-blue);
-  --color-pen-red: var(--pen-red);
-  --color-pen-green: var(--pen-green);
-  --color-sticky: var(--sticky);
-  --color-sticky-ink: var(--sticky-ink);
   --color-marker: var(--marker);
+  --color-good: var(--good);
+  --color-bad: var(--bad);
 
   --color-ring: var(--ring);
   --color-input: var(--input);
@@ -46,39 +42,33 @@
   --radius-2xl: calc(var(--radius) * 1.8);
   --radius-3xl: calc(var(--radius) * 2.2);
   --radius-4xl: calc(var(--radius) * 2.6);
-
-  --animate-shake: shake 0.4s ease-in-out;
 }
 
 :root {
-  --paper: #fbf8f1;
-  --grid: #e8e1d2;
   --ink: #2b2a33;
   --ink-blue: #2f5d9e;
-  --pen-red: #d9483b;
-  --pen-green: #2f8f5b;
-  --sticky: #fff1b8;
-  --sticky-ink: #6b5200;
   --marker: #ffe45c;
+  --good: #2f7d57;
+  --bad: #c2453b;
 
-  --background: var(--paper);
+  --background: #fbf8f1;
   --foreground: var(--ink);
-  --card: #fffefa;
+  --card: #ffffff;
   --card-foreground: var(--ink);
-  --popover: #fffefa;
+  --popover: #ffffff;
   --popover-foreground: var(--ink);
-  --primary: #e8731b;
+  --primary: var(--ink-blue);
   --primary-foreground: #ffffff;
-  --secondary: var(--sticky);
-  --secondary-foreground: var(--sticky-ink);
-  --muted: #f2ede2;
-  --muted-foreground: #7a7366;
-  --accent: #ffe9d4;
-  --accent-foreground: #8a3d00;
-  --destructive: var(--pen-red);
-  --border: #e3dccb;
-  --input: #d9d0bc;
-  --ring: #e8731b;
+  --secondary: #f1ede4;
+  --secondary-foreground: var(--ink);
+  --muted: #f1ede4;
+  --muted-foreground: #74706a;
+  --accent: #eaf0f8;
+  --accent-foreground: var(--ink-blue);
+  --destructive: var(--bad);
+  --border: #e6e1d6;
+  --input: #dcd6c9;
+  --ring: var(--ink-blue);
   --radius: 0.75rem;
 }
 
@@ -88,56 +78,16 @@
   }
   html {
     @apply font-sans;
+    -webkit-text-size-adjust: 100%;
   }
   body {
     @apply bg-background text-foreground;
-    /* 方眼ノートの罫線 */
-    background-image:
-      linear-gradient(var(--grid) 1px, transparent 1px),
-      linear-gradient(90deg, var(--grid) 1px, transparent 1px);
-    background-size: 24px 24px;
-    background-attachment: fixed;
+    font-feature-settings: "palt";
+    letter-spacing: 0.02em;
   }
   button:not(:disabled),
   [role="button"]:not(:disabled) {
     cursor: pointer;
-  }
-}
-
-@layer components {
-  /* 横罫のノート。文字は行の高さ32px（leading-8）で書くと、罫線の上に乗る。
-     --lines-offset は上の余白（余白の分だけ罫線を下げる） */
-  .paper-lines {
-    background-color: var(--card);
-    background-image: repeating-linear-gradient(transparent 0 31px, #e9e2d3 31px 32px);
-    background-position: 0 var(--lines-offset, 1rem);
-  }
-  /* 付箋の上に貼ったマスキングテープ */
-  .tape::before {
-    content: "";
-    position: absolute;
-    top: -10px;
-    left: 50%;
-    width: 72px;
-    height: 20px;
-    transform: translateX(-50%) rotate(-3deg);
-    background: color-mix(in oklab, var(--primary) 30%, transparent);
-    border-radius: 2px;
-  }
-}
-
-@keyframes shake {
-  0%,
-  100% {
-    transform: translateX(0);
-  }
-  20%,
-  60% {
-    transform: translateX(-6px);
-  }
-  40%,
-  80% {
-    transform: translateX(6px);
   }
 }
 
