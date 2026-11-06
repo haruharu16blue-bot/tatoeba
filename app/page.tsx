@@ -4,7 +4,7 @@ import { Camera, ChartNoAxesColumn, ChevronRight, House } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Logo } from "@/components/brand/Logo";
-import { ai } from "@/lib/ai";
+import { ai } from "@/lib/api";
 import { SUBJECTS, UNITS, unitById } from "@/lib/catalog";
 import { scoreSteps, type Level } from "@/lib/engine/mastery";
 import { recommend } from "@/lib/engine/predict";
@@ -37,7 +37,10 @@ function unitSummary(unit: Unit, steps: ReturnType<typeof scoreSteps>, events: L
 
 export default function Home() {
   const [view, setView] = useState<View>({ name: "home" });
+  // 機能ごとに AI が使えるか（null＝まだ確認中）
   const [aiReady, setAiReady] = useState<boolean | null>(null);
+  const [scanReady, setScanReady] = useState<boolean | null>(null);
+  const [offlineFallback, setOfflineFallback] = useState(true);
   const { events, loaded, add, clear } = useEvents();
   const { settings, update } = useSettings();
   const markOffline = useCallback(() => setAiReady(false), []);
@@ -52,7 +55,11 @@ export default function Home() {
 
   // AIが使えるかを最初に1回だけ聞く（使えなければ、はじめから簡易版で動く）
   useEffect(() => {
-    ai.health().then((h) => setAiReady(h?.ai ?? false));
+    ai.health().then((h) => {
+      setAiReady(h?.functions.dialogue.ready ?? false);
+      setScanReady(h?.functions.scan.ready ?? false);
+      setOfflineFallback(h?.offlineFallback ?? true);
+    });
   }, []);
 
   const steps = useMemo(() => scoreSteps(events), [events]);
@@ -69,7 +76,9 @@ export default function Home() {
             <Logo height={26} />
             <span className="hidden text-xs text-muted-foreground sm:inline">答えずに、聞き返すAI</span>
           </button>
-          {aiReady === false && <span className="ml-auto text-xs text-muted-foreground">AI未接続（簡易モード）</span>}
+          {aiReady === false && (
+            <span className="ml-auto text-xs text-muted-foreground">{offlineFallback ? "AI未接続（簡易モード）" : "AI未接続"}</span>
+          )}
         </div>
       </header>
 
@@ -144,15 +153,16 @@ export default function Home() {
                 events={events}
                 focusSteps={view.focus}
                 aiReady={aiReady}
+                offlineFallback={offlineFallback}
                 onEvent={add}
                 onOffline={markOffline}
                 onExit={() => go("home")}
               />
             )}
             {view.name === "records" && (
-              <Records events={events} aiReady={aiReady} onClear={clear} onOffline={markOffline} onStart={start} />
+              <Records events={events} onClear={clear} onStart={start} />
             )}
-            {view.name === "scan" && <Scan settings={settings} aiReady={aiReady} onSettings={update} onEvent={add} />}
+            {view.name === "scan" && <Scan settings={settings} aiReady={scanReady} onSettings={update} onEvent={add} />}
           </motion.div>
         </AnimatePresence>
       </main>

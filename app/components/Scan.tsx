@@ -1,35 +1,24 @@
 "use client";
 
 // 答案を記録する：写真から ×・✓ の付いた問題を読み取り、本人が確かめてから記録する。
+// 写真は、最初に1回だけ同意をとり、問題の部分だけを切り取ってから送る。
 // 読み取りが使えないときは、手で選んで記録できる。
 
 import { Camera } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
-import { ai } from "@/lib/ai";
+import { ai } from "@/lib/api";
 import { UNITS, unitById } from "@/lib/catalog";
 import type { ScanResponse } from "@/lib/contracts";
 import type { Settings } from "@/lib/store";
 import type { NewLearnEvent } from "@/lib/types";
 import { cn } from "@/lib/utils";
-import { Button, Card, SectionTitle, Typing } from "./ui";
+import { cropToJpeg, Cropper } from "./Cropper";
+import { Button, Card, Note, SectionTitle, Typing } from "./ui";
 
 type Item = ScanResponse["items"][number] & { keep: boolean };
 
 const MARK: Record<Item["mark"], string> = { circle: "○", cross: "×", check: "✓", none: "－" };
-
-// 送る前に縮小する。通信量を減らし、細かい手書きの個人情報も読み取りにくくする
-async function shrink(file: File): Promise<{ base64: string; mediaType: "image/jpeg" }> {
-  const bmp = await createImageBitmap(file);
-  const scale = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
-  const canvas = document.createElement("canvas");
-  canvas.width = Math.round(bmp.width * scale);
-  canvas.height = Math.round(bmp.height * scale);
-  canvas.getContext("2d")!.drawImage(bmp, 0, 0, canvas.width, canvas.height);
-  bmp.close();
-  const url = canvas.toDataURL("image/jpeg", 0.85);
-  return { base64: url.split(",")[1], mediaType: "image/jpeg" };
-}
 
 const readyUnits = UNITS.filter((u) => u.ready);
 const selectClass = "h-11 w-full rounded-xl border border-input bg-card px-3 text-[15px] disabled:bg-muted disabled:text-muted-foreground";
@@ -75,6 +64,8 @@ export function Scan(props: {
 }) {
   const { settings, aiReady, onSettings, onEvent } = props;
   const [items, setItems] = useState<Item[] | null>(null);
+  // 切り取る前の写真
+  const [pending, setPending] = useState<File | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [manual, setManual] = useState<{ unitId: string | null; stepId: string | null }>({ unitId: null, stepId: null });
@@ -108,13 +99,20 @@ export function Scan(props: {
     tested: [stepId],
   });
 
-  const pick = async (file: File | undefined) => {
+  const pick = (file: File | undefined) => {
     if (!file) return;
-    setLoading(true);
     setError(null);
     setItems(null);
+    setPending(file);
+  };
+
+  const send = async (rect: Parameters<typeof cropToJpeg>[1]) => {
+    if (!pending) return;
+    const file = pending;
+    setPending(null);
+    setLoading(true);
     try {
-      const img = await shrink(file);
+      const img = await cropToJpeg(file, rect);
       const res = await ai.scan({ imageBase64: img.base64, mediaType: img.mediaType, checkMeans: settings.checkMeans! });
       if (!res) {
         setError("AIにつながっていないため、写真を読み取れません。下から手で記録してください。");
@@ -156,36 +154,52 @@ export function Scan(props: {
       </div>
 
       <div className="space-y-3">
-        <label
-          className={cn(
-            "flex h-36 w-full flex-col items-center justify-center gap-2 rounded-2xl border border-dashed text-center transition-colors",
-            off ? "border-input text-muted-foreground" : "cursor-pointer border-primary/40 bg-card text-primary hover:bg-accent/60",
-          )}
-        >
-          {loading ? (
-            <>
-              <Typing />
-              <span className="text-sm">読み取っています</span>
-            </>
-          ) : (
-            <>
-              <Camera className="size-6" strokeWidth={1.8} />
-              <span className="text-[15px] font-semibold">写真から読み取る</span>
-              {off && <span className="text-xs">AI未接続のため使えません</span>}
-            </>
-          )}
-          <input
-            type="file"
-            accept="image/*"
-            capture="environment"
-            className="hidden"
-            disabled={loading || off}
-            onChange={(e) => {
-              pick(e.target.files?.[0]);
-              e.target.value = "";
-            }}
-          />
-        </label>
+        {!off && !settings.photoConsent ? (
+          <Note className="space-y-3">
+            <p className="text-sm font-semibold">写真を使う前に</p>
+            <ul className="list-disc space-y-1 pl-5 text-sm leading-relaxed">
+              <li>写真は、選んだ範囲（問題の部分）だけを切り取って AI に送ります。名前の欄は入れないでください。</li>
+              <li>このアプリは写真を保存しません。AI の会社は、規約にもとづき不正利用の確認のため一定期間保存することがあります。</li>
+              <li>読み取った結果は、記録する前にあなたが確かめて直せます。</li>
+            </ul>
+            <Button className="h-10" onClick={() => onSettings({ photoConsent: true })}>
+              同意して使う
+            </Button>
+          </Note>
+        ) : pending ? (
+          <Cropper file={pending} onSend={send} onCancel={() => setPending(null)} />
+        ) : (
+          <label
+            className={cn(
+              "flex h-36 w-full flex-col items-center justify-center gap-2 rounded-2xl border border-dashed text-center transition-colors",
+              off ? "border-input text-muted-foreground" : "cursor-pointer border-primary/40 bg-card text-primary hover:bg-accent/60",
+            )}
+          >
+            {loading ? (
+              <>
+                <Typing />
+                <span className="text-sm">読み取っています</span>
+              </>
+            ) : (
+              <>
+                <Camera className="size-6" strokeWidth={1.8} />
+                <span className="text-[15px] font-semibold">写真から読み取る</span>
+                {off && <span className="text-xs">AI未接続のため使えません</span>}
+              </>
+            )}
+            <input
+              type="file"
+              accept="image/*"
+              capture="environment"
+              className="hidden"
+              disabled={loading || off}
+              onChange={(e) => {
+                pick(e.target.files?.[0]);
+                e.target.value = "";
+              }}
+            />
+          </label>
+        )}
         <p className="text-xs leading-relaxed text-muted-foreground">
           名前は読み取らず、写真は保存しません。✓ の意味：{settings.checkMeans === "correct" ? "正解" : "間違い"}（
           <button className="underline underline-offset-2" onClick={() => onSettings({ checkMeans: null })}>

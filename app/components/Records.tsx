@@ -3,7 +3,7 @@
 // 記録：間違いの共通点と、次に練習するとよい単元
 
 import { ChevronRight } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import {
   AlertDialog,
@@ -15,33 +15,23 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { ai } from "@/lib/ai";
 import { stepOf, unitById } from "@/lib/catalog";
 import { scoreSkills } from "@/lib/engine/mastery";
 import { recommend } from "@/lib/engine/predict";
 import { tallyMistakes } from "@/lib/engine/tally";
-import { offlineTrend } from "@/lib/offline";
+import { summarizeTrend } from "@/lib/trend";
 import { SKILLS, skillById } from "@/lib/skills";
 import { exportData, importData } from "@/lib/store";
 import type { LearnEvent } from "@/lib/types";
-import { cn } from "@/lib/utils";
-import { Button, Card, LevelTag, Meter, Note, SectionTitle, STATUS_LABEL, Typing } from "./ui";
-
-const when = (at: number) => {
-  const d = new Date(at);
-  return `${d.getMonth() + 1}/${d.getDate()} ${d.getHours()}:${String(d.getMinutes()).padStart(2, "0")}`;
-};
+import { Button, Card, LevelTag, Meter, Note, SectionTitle } from "./ui";
 
 export function Records(props: {
   events: LearnEvent[];
-  aiReady: boolean | null;
   onClear: () => void;
-  onOffline: () => void;
   onStart: (unitId: string, focusSteps: string[]) => void;
 }) {
-  const { events, aiReady, onClear, onOffline, onStart } = props;
+  const { events, onClear, onStart } = props;
   const fileRef = useRef<HTMLInputElement>(null);
-  const [summary, setSummary] = useState<string | null>(null);
   const [confirming, setConfirming] = useState(false);
 
   const tally = useMemo(
@@ -58,35 +48,19 @@ export function Records(props: {
   const mistakes = tally.reduce((a, t) => a + t.count, 0);
   const units = new Set(events.map((e) => e.unitId)).size;
 
-  // 文章にするところだけAIに任せる。数はプログラムが数えたものを渡す
-  const trendReq = useMemo(
-    () => ({
-      tally: tally.slice(0, 10).map((r) => ({
-        unitTitle: r.unit.title,
-        stepText: r.step.text,
-        skillName: skillById(r.step.skill)?.name ?? "",
-        count: r.count,
-      })),
-    }),
+  // 共通点は決まった形の文にする（回数はプログラムが数えたもの。AIは使わない）
+  const summary = useMemo(
+    () =>
+      summarizeTrend({
+        tally: tally.map((r) => ({
+          unitTitle: r.unit.title,
+          stepText: r.step.text,
+          skillName: skillById(r.step.skill)?.name ?? "",
+          count: r.count,
+        })),
+      }),
     [tally],
   );
-  useEffect(() => {
-    let alive = true;
-    const fallback = () => alive && setSummary(offlineTrend(trendReq));
-    if (aiReady === false || trendReq.tally.length === 0) {
-      Promise.resolve().then(fallback);
-    } else {
-      ai.trend(trendReq)
-        .then((res) => {
-          if (!res) onOffline();
-          if (alive) setSummary(res?.summary ?? offlineTrend(trendReq));
-        })
-        .catch(fallback);
-    }
-    return () => {
-      alive = false;
-    };
-  }, [trendReq, aiReady, onOffline]);
 
   const download = () => {
     const blob = new Blob([exportData()], { type: "application/json" });
@@ -108,7 +82,6 @@ export function Records(props: {
     }
   };
 
-  const recent = [...events].reverse().slice(0, 8);
   const scored = SKILLS.map((s) => ({ skill: s, score: skills.get(s.id) }))
     .filter((x) => x.score)
     .sort((a, b) => a.score!.rate - b.score!.rate);
@@ -138,7 +111,7 @@ export function Records(props: {
           {tally.length > 0 && (
             <Note>
               <p className="text-xs font-semibold text-primary">共通点</p>
-              <div className="mt-2 text-[15px] leading-relaxed">{summary ?? <Typing />}</div>
+              <p className="mt-2 text-[15px] leading-relaxed">{summary}</p>
             </Note>
           )}
 
@@ -184,37 +157,6 @@ export function Records(props: {
               </Card>
             </div>
           )}
-
-          <div>
-            <SectionTitle note={`全${events.length}件`}>最近の記録</SectionTitle>
-            <Card className="p-0">
-              <ul className="divide-y divide-border text-sm">
-                {recent.map((e) => {
-                  const unit = unitById(e.unitId);
-                  const st = e.stepId && unit ? stepOf(unit, e.stepId) : undefined;
-                  const ok = e.kind === "answer" ? !e.stepId : e.status === "said";
-                  const what =
-                    e.kind === "answer"
-                      ? e.stepId
-                        ? (st?.text ?? e.stepId)
-                        : "正解"
-                      : `${st?.text ?? e.stepId}（${STATUS_LABEL[e.status]}）`;
-                  return (
-                    <li key={e.id} className="flex items-start gap-3 px-5 py-3">
-                      <span className={cn("mt-1.5 size-1.5 shrink-0 rounded-full", ok ? "bg-good" : "bg-bad")} />
-                      <div className="flex-1">
-                        <p>{what}</p>
-                        <p className="mt-0.5 text-xs text-muted-foreground">
-                          {unit?.title ?? "（削除された単元）"}・{e.kind === "answer" ? e.source : "説明"}
-                        </p>
-                      </div>
-                      <span className="shrink-0 text-xs text-muted-foreground tabular-nums">{when(e.at)}</span>
-                    </li>
-                  );
-                })}
-              </ul>
-            </Card>
-          </div>
         </>
       )}
 

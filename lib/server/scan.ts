@@ -7,7 +7,7 @@ import "server-only";
 
 import { z } from "zod";
 import { UNITS } from "@/lib/catalog";
-import { callJson } from "@/lib/claude";
+import { runAI } from "@/lib/ai";
 import type { ScanRequest, ScanResponse } from "@/lib/contracts";
 
 const Schema = z.object({
@@ -38,14 +38,27 @@ export function isCorrect(mark: ScanResponse["items"][number]["mark"], checkMean
   return true;
 }
 
-export async function runScan(req: ScanRequest): Promise<ScanResponse> {
+// モック（キーなし）のときの見本の読み取り結果
+function mockScan(): z.infer<typeof Schema> {
+  return {
+    items: [
+      { problem: "問1　x² − 4x + 1 = 0 を解け。", mark: "circle", unitId: "math-quadratic", stepId: null },
+      { problem: "問2　3x² = 5x + 2 を解け。", mark: "cross", unitId: "math-quadratic", stepId: "s1" },
+      { problem: "問3　2x − 3 = 5x + 9 を解け。", mark: "check", unitId: "math-linear-equation", stepId: "e2" },
+    ],
+  };
+}
+
+export async function runScan(req: ScanRequest, ctx: { userId: string }): Promise<ScanResponse> {
   const ready = UNITS.filter((u) => u.ready);
   const catalog = ready
     .map((u) => `${u.id}「${u.title}」\n${u.steps.map((s) => `  - ${s.id}: ${s.text}`).join("\n")}`)
     .join("\n");
 
-  const out = await callJson({
-    name: "scan",
+  const out = await runAI({
+    fn: "scan",
+    userId: ctx.userId,
+    mock: mockScan,
     system:
       "あなたは答案の写真を読み取る係です。印刷された問題文と、先生が付けた採点記号（○=circle、×=cross、✓=check、なし=none）だけを読みます。" +
       "氏名・学籍番号など個人を特定できる情報は絶対に出力しません。手書きの途中式は読みません。" +

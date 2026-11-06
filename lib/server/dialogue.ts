@@ -7,10 +7,12 @@ import "server-only";
 // - 3回作り直しても漏れたら、単元データの fallbackQuestion に差し替える
 
 import { z } from "zod";
+import { runAI } from "@/lib/ai";
+import type { Route } from "@/lib/ai/types";
 import { unitById } from "@/lib/catalog";
-import { callJson } from "@/lib/claude";
 import type { DialogueRequest, DialogueResponse } from "@/lib/contracts";
 import { checkLeak } from "@/lib/guard";
+import { offlineJudge } from "@/lib/offline";
 import type { StepStatus, Unit } from "@/lib/types";
 import { HttpError, log } from "./guards";
 
@@ -34,20 +36,35 @@ const SYSTEM =
   "友達どうしのような自然な口調で、1〜2文。「素晴らしい」「いいですね」のような決まり文句、感嘆符の多用、絵文字は使わない。" +
   "良かった点に触れるなら、何が良かったかを具体的に短く。全部 said なら focus は null にし、説明できていたことを一言で伝える。";
 
+// モック（キーなし）のときの見本の答え：キーワード判定＋用意済みの問い
+function mockJudge(unit: Unit, req: DialogueRequest): Judged {
+  const steps = offlineJudge(unit, req);
+  const target = unit.steps.find((s) => steps.find((j) => j.stepId === s.id)?.status !== "said");
+  return { steps, focus: target?.id ?? null, question: target ? target.fallbackQuestion : "全部の手順を説明できました。" };
+}
+
 // AIに1回判定させる（答えは渡さない）。精度の測定スクリプトからも呼ぶ
-export async function judgeWithAI(unit: Unit, req: DialogueRequest, retryNote: string | null): Promise<Judged> {
+export async function judgeWithAI(
+  unit: Unit,
+  req: DialogueRequest,
+  retryNote: string | null,
+  opts: { userId: string; route?: Route },
+): Promise<Judged> {
   const prevSaid = new Set((req.prev ?? []).filter((s) => s.status === "said").map((s) => s.stepId));
   const steps = unit.steps.map((s) => `- ${s.id}: ${s.text}${prevSaid.has(s.id) ? "（言えた済み）" : ""}`).join("\n");
   const history = req.turns
     .map((t) => `生徒：${t.student}${t.question ? `\nタトエバ：${t.question}` : ""}`)
     .join("\n");
-  return callJson({
-    name: "dialogue",
+  return runAI({
+    fn: "dialogue",
+    userId: opts.userId,
+    route: opts.route,
     system: SYSTEM,
     user:
       `単元：${unit.title}\n問題：${req.problem}\n\n手順リスト：\n${steps}\n\nここまでの対話：\n${history}` +
       (retryNote ? `\n\n注意：${retryNote}` : ""),
     schema: Judged,
+    mock: () => mockJudge(unit, req),
   });
 }
 
@@ -65,14 +82,14 @@ export function settle(unit: Unit, req: DialogueRequest, out: Judged) {
   return { steps, focus, open };
 }
 
-export async function runDialogue(req: DialogueRequest): Promise<DialogueResponse> {
+export async function runDialogue(req: DialogueRequest, ctx: { userId: string }): Promise<DialogueResponse> {
   const unit = unitById(req.unitId);
   if (!unit?.ready) throw new HttpError(400, "単元が見つかりません");
 
   let blocked = 0;
   let note: string | null = null;
   for (let i = 0; i < MAX_RETRY; i++) {
-    const out = await judgeWithAI(unit, req, note);
+    const out = await judgeWithAI(unit, req, note, { userId: ctx.userId });
     const { steps, focus, open } = settle(unit, req, out);
     const hidden = unit.steps.filter((s) => open.includes(s.id));
     const leak = checkLeak(out.question, req.answer, hidden);

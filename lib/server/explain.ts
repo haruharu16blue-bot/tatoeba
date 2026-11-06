@@ -1,14 +1,16 @@
 import "server-only";
 
 // 解説：苦手な手順を厚めに、手順リストの順に解説する。
-// - 手順リストにない手順を足さない。順番も変えない（AIの出力をプログラムで並べ直す）
-// - 解説フェーズなので答えを出してよい
-// - 同じ単元・同じ苦手の組み合わせなら、1日は前の解説を使い回す（料金と待ち時間を減らす）
+// 1. 先生・班が確認済みの解説（lib/units/explanations）があれば、それを使う（AIは呼ばない）
+// 2. 無ければ、その場で AI に書かせる（同じ組み合わせは1日使い回す）
+// 3. AI も使えなければ 501（画面は簡易版の解説に切り替える）
 
 import { z } from "zod";
+import { isAvailable, runAI } from "@/lib/ai";
 import { unitById } from "@/lib/catalog";
-import { callJson } from "@/lib/claude";
 import type { ExplainRequest, ExplainResponse } from "@/lib/contracts";
+import { reviewedExplanation } from "@/lib/explanations";
+import { offlineExplain } from "@/lib/offline";
 import { createCache, HttpError } from "./guards";
 
 const Schema = z.object({
@@ -17,25 +19,33 @@ const Schema = z.object({
 
 const cache = createCache<ExplainResponse>(300, 24 * 60 * 60 * 1000);
 
-export async function runExplain(req: ExplainRequest): Promise<ExplainResponse> {
+export const EXPLAIN_SYSTEM =
+  "あなたは高校生向け学習アプリ「タトエバ」の解説役です。与えられた手順リストの順に、例題を1手順ずつ解いて見せます。" +
+  "「苦手」と付いた手順は、なぜそうするのか・よくある間違いを含めて3〜5文で厚く書きます。それ以外は1〜2文で簡潔に。" +
+  "手順を足したり順番を変えたりしないでください。数式は x² や √ などの記号で書き、LaTeXは使いません。" +
+  "前置き・まとめ・励ましの言葉は書かず、教科書のように淡々と書きます。";
+
+export async function runExplain(req: ExplainRequest, ctx: { userId: string }): Promise<ExplainResponse> {
   const unit = unitById(req.unitId);
   if (!unit?.ready) throw new HttpError(400, "単元が見つかりません");
   const weak = [...new Set(req.weakSteps)].filter((id) => unit.steps.some((s) => s.id === id)).sort();
+
+  const reviewed = reviewedExplanation(unit, weak);
+  if (reviewed) return reviewed;
+  if (!isAvailable("explain")) throw new HttpError(501, "");
 
   const key = `${unit.id}:${weak.join(",")}`;
   const hit = cache.get(key);
   if (hit) return hit;
 
   const steps = unit.steps.map((s) => `- ${s.id}: ${s.text}${weak.includes(s.id) ? "（苦手）" : ""}`).join("\n");
-  const out = await callJson({
-    name: "explain",
-    system:
-      "あなたは高校生向け学習アプリ「タトエバ」の解説役です。与えられた手順リストの順に、例題を1手順ずつ解いて見せます。" +
-      "「苦手」と付いた手順は、なぜそうするのか・よくある間違いを含めて3〜5文で厚く書きます。それ以外は1〜2文で簡潔に。" +
-      "手順を足したり順番を変えたりしないでください。数式は x² や √ などの記号で書き、LaTeXは使いません。" +
-        "前置き・まとめ・励ましの言葉は書かず、教科書のように淡々と書きます。",
+  const out = await runAI({
+    fn: "explain",
+    userId: ctx.userId,
+    system: EXPLAIN_SYSTEM,
     user: `単元：${unit.title}\n例題：${unit.example ?? ""}\n\n手順リスト：\n${steps}\n\n各手順の stepId ごとに解説を返してください。`,
     schema: Schema,
+    mock: () => offlineExplain(unit, { unitId: unit.id, weakSteps: weak }),
   });
 
   // 手順リストの順に並べ直し、リストにない手順は捨てる

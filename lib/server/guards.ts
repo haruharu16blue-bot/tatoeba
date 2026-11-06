@@ -5,7 +5,9 @@ import "server-only";
 
 import { NextResponse } from "next/server";
 import type { z } from "zod";
-import { errorMessage, hasKey } from "@/lib/claude";
+import { errorMessage, isAvailable } from "@/lib/ai";
+import type { AiFunction } from "@/lib/ai/types";
+import { LimitError } from "@/lib/ai/types";
 
 // --- 回数制限（固定窓。IPごと・APIごと） ---
 const hits = new Map<string, { start: number; count: number }>();
@@ -63,15 +65,27 @@ export class HttpError extends Error {
 const clientIp = (req: Request) =>
   req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || req.headers.get("x-real-ip") || "local";
 
-// API の型どおりの入口。AIキーが無ければ 501（画面はオフライン版に切り替える）
+// 1人ずつの区別。proxy.ts が端末ごとに付ける番号（名前などの個人情報ではない）。無ければ IP で代用
+export const USER_COOKIE = "tatoeba_uid";
+const userIdOf = (req: Request) => {
+  const m = req.headers.get("cookie")?.match(/(?:^|;\s*)tatoeba_uid=([^;]+)/);
+  return m ? m[1] : `ip:${clientIp(req)}`;
+};
+
+export type RouteContext = { userId: string };
+
+// API の型どおりの入口。
+// requireAi（初期値 true）：その機能の AI が使えなければ 501（画面は簡易版に切り替える）
 export function aiRoute<S extends z.ZodType, R>(opts: {
   name: string;
+  fn: AiFunction;
   schema: S;
   perMinute: number;
-  handle: (body: z.infer<S>) => Promise<R>;
+  requireAi?: boolean;
+  handle: (body: z.infer<S>, ctx: RouteContext) => Promise<R>;
 }) {
   return async (req: Request) => {
-    if (!hasKey()) return NextResponse.json({ notImplemented: true }, { status: 501 });
+    if ((opts.requireAi ?? true) && !isAvailable(opts.fn)) return NextResponse.json({ notImplemented: true }, { status: 501 });
 
     const limit = rateLimit(`${opts.name}:${clientIp(req)}`, opts.perMinute);
     if (!limit.ok) {
@@ -94,13 +108,15 @@ export function aiRoute<S extends z.ZodType, R>(opts: {
 
     const started = Date.now();
     try {
-      const res = await opts.handle(parsed.data);
+      const res = await opts.handle(parsed.data, { userId: userIdOf(req) });
       log("api", { name: opts.name, ok: true, ms: Date.now() - started });
       return NextResponse.json(res);
     } catch (e) {
-      const status = e instanceof HttpError ? e.status : 502;
-      log("api", { name: opts.name, ok: false, status, ms: Date.now() - started, error: errorMessage(e) });
-      return NextResponse.json({ error: e instanceof HttpError ? e.message : errorMessage(e) }, { status });
+      if (e instanceof HttpError && e.status === 501) return NextResponse.json({ notImplemented: true }, { status: 501 });
+      const status = e instanceof HttpError ? e.status : e instanceof LimitError ? 429 : 502;
+      const message = e instanceof HttpError || e instanceof LimitError ? e.message : errorMessage(e);
+      log("api", { name: opts.name, ok: false, status, ms: Date.now() - started, error: message });
+      return NextResponse.json({ error: message }, { status });
     }
   };
 }

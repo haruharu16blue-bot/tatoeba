@@ -1,4 +1,4 @@
-// 画面からAPIを呼ぶ窓口。
+// 画面からAPIを呼ぶ窓口（サーバー側のAI接続は lib/ai/）。
 // APIが使えない（501＝AIキーなし）ときは null を返し、画面はオフライン版に切り替える。
 
 import type {
@@ -8,8 +8,6 @@ import type {
   ExplainResponse,
   ScanRequest,
   ScanResponse,
-  TrendRequest,
-  TrendResponse,
 } from "@/lib/contracts";
 
 async function post<Req, Res>(path: string, body: Req): Promise<Res | null> {
@@ -24,7 +22,14 @@ async function post<Req, Res>(path: string, body: Req): Promise<Res | null> {
   return data as Res;
 }
 
-export type Health = { ai: boolean; model: string | null; units: number; problems: string[] };
+type FnStatus = { provider: string; model: string; ready: boolean; priced: boolean };
+export type Health = {
+  functions: Record<"dialogue" | "scan" | "explain" | "explain-gen", FnStatus>;
+  // AI が使えないとき、生徒に簡易版を見せるか
+  offlineFallback: boolean;
+  units: number;
+  problems: string[];
+};
 
 export const ai = {
   health: async (): Promise<Health | null> => {
@@ -38,5 +43,4 @@ export const ai = {
   explain: (req: ExplainRequest) => post<ExplainRequest, ExplainResponse>("/api/explain", req),
   dialogue: (req: DialogueRequest) => post<DialogueRequest, DialogueResponse>("/api/dialogue", req),
   scan: (req: ScanRequest) => post<ScanRequest, ScanResponse>("/api/scan", req),
-  trend: (req: TrendRequest) => post<TrendRequest, TrendResponse>("/api/trend", req),
 };

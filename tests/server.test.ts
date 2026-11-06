@@ -3,11 +3,11 @@
 import { describe, expect, it } from "vitest";
 import { unitById } from "@/lib/catalog";
 import type { DialogueRequest } from "@/lib/contracts";
-import { offlineJudge, offlineTrend } from "@/lib/offline";
+import { offlineJudge } from "@/lib/offline";
 import { settle } from "@/lib/server/dialogue";
 import { createCache, rateLimit } from "@/lib/server/guards";
 import { isCorrect, scrubPersonal } from "@/lib/server/scan";
-import { numbersAreGrounded } from "@/lib/server/trend";
+import { summarizeTrend } from "@/lib/trend";
 
 const unit = unitById("math-quadratic")!;
 const req = (prev: DialogueRequest["prev"]): DialogueRequest => ({
@@ -72,21 +72,22 @@ describe("答案の読み取り", () => {
   });
 });
 
-describe("傾向の文章", () => {
+describe("共通点の文章（AIを使わない）", () => {
   const tally = {
     tally: [
-      { unitTitle: "二次方程式", stepText: "判別式 b²−4ac を先に計算する", skillName: "符号", count: 3 },
+      { unitTitle: "二次方程式", stepText: "a, b, c を符号ごと読み取る", skillName: "符号", count: 3 },
       { unitTitle: "一次方程式", stepText: "符号を変える", skillName: "符号", count: 2 },
+      { unitTitle: "一次方程式", stepText: "係数で割る", skillName: "約分", count: 1 },
     ],
   };
-  it("渡した回数・その合計・手順名にある数字だけなら通す", () => {
-    expect(numbersAreGrounded("符号で3回と2回、合わせて5回です。b²−4ac に注意。", tally)).toBe(true);
+  it("単元をまたいで同じ力でつまずいていれば、合計してまとめる", () => {
+    expect(summarizeTrend(tally)).toBe("「符号」で計5回間違えています（二次方程式・一次方程式）。");
   });
-  it("知らない数字が出てきたら通さない", () => {
-    expect(numbersAreGrounded("符号で7回間違えています。", tally)).toBe(false);
+  it("1つの単元だけなら、その手順を言う", () => {
+    expect(summarizeTrend({ tally: [tally.tally[2]] })).toBe("「係数で割る」で1回間違えています。");
   });
-  it("オフライン版は、単元をまたいだ共通点を言う", () => {
-    expect(offlineTrend(tally)).toContain("二次方程式・一次方程式");
+  it("記録が無ければそう言う", () => {
+    expect(summarizeTrend({ tally: [] })).toBe("まだ記録がありません。");
   });
 });
 

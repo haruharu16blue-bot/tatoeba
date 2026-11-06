@@ -17,6 +17,8 @@ const MAX_EVENTS = 5000;
 export type Settings = {
   // 答案のチェックマークの意味。先生によって違うので、最初に本人に聞く
   checkMeans: "correct" | "wrong" | null;
+  // 答案の写真をAIに送ることへの同意（最初に1回だけ聞く）
+  photoConsent: boolean;
 };
 
 const EventSchema = z.discriminatedUnion("kind", [
@@ -44,7 +46,7 @@ const ExportSchema = z.object({
   version: z.literal(2),
   exportedAt: z.number(),
   events: z.array(EventSchema),
-  settings: z.object({ checkMeans: z.enum(["correct", "wrong"]).nullable() }),
+  settings: z.object({ checkMeans: z.enum(["correct", "wrong"]).nullable(), photoConsent: z.boolean().default(false) }),
 });
 
 function readRaw(key: string): unknown {
@@ -87,7 +89,7 @@ function loadEvents(): LearnEvent[] {
 
 function loadSettings(): Settings {
   const parsed = ExportSchema.shape.settings.safeParse(readRaw(SETTINGS_KEY));
-  return parsed.success ? parsed.data : { checkMeans: null };
+  return parsed.success ? parsed.data : { checkMeans: null, photoConsent: false };
 }
 
 // localStorage を、画面から購読できる小さな入れ物にする
@@ -110,7 +112,7 @@ function createStore<T>(key: string, load: () => T, fallback: T) {
 }
 
 const EMPTY: LearnEvent[] = [];
-const DEFAULT_SETTINGS: Settings = { checkMeans: null };
+const DEFAULT_SETTINGS: Settings = { checkMeans: null, photoConsent: false };
 const eventStore = createStore<LearnEvent[]>(KEY, loadEvents, EMPTY);
 const settingsStore = createStore<Settings>(SETTINGS_KEY, loadSettings, DEFAULT_SETTINGS);
 const noop = () => () => {};

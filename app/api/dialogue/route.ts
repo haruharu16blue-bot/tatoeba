@@ -3,4 +3,4 @@ import { DialogueRequest } from "@/lib/contracts";
 import { runDialogue } from "@/lib/server/dialogue";
 import { aiRoute } from "@/lib/server/guards";
 
-export const POST = aiRoute({ name: "dialogue", schema: DialogueRequest, perMinute: 30, handle: runDialogue });
+export const POST = aiRoute({ name: "dialogue", fn: "dialogue", schema: DialogueRequest, perMinute: 30, handle: runDialogue });

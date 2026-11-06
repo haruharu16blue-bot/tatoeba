@@ -6,7 +6,7 @@ import { Check, Send } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useMemo, useState } from "react";
 import { Textarea } from "@/components/ui/textarea";
-import { ai } from "@/lib/ai";
+import { ai } from "@/lib/api";
 import { stepOf, UNITS } from "@/lib/catalog";
 import type { DialogueTurn } from "@/lib/contracts";
 import { scoreSteps } from "@/lib/engine/mastery";
@@ -39,11 +39,15 @@ export function UnitFlow(props: {
   events: LearnEvent[];
   focusSteps: string[];
   aiReady: boolean | null;
+  // AI が使えないとき、簡易版（キーワード判定）で対話を続けるか
+  offlineFallback: boolean;
   onEvent: (e: NewLearnEvent | NewLearnEvent[]) => void;
   onOffline: () => void;
   onExit: () => void;
 }) {
-  const { unit, events, focusSteps, aiReady, onEvent, onOffline, onExit } = props;
+  const { unit, events, focusSteps, aiReady, offlineFallback, onEvent, onOffline, onExit } = props;
+  // AI が使えず、簡易版も止めているときは、説明の判定はできない
+  const dialogueBlocked = aiReady === false && !offlineFallback;
   const [stage, setStage] = useState<Stage>("intro");
   const [qIndex, setQIndex] = useState(0);
   const [mistakes, setMistakes] = useState<string[]>([]);
@@ -123,7 +127,7 @@ export function UnitFlow(props: {
   };
 
   const send = async () => {
-    if (!practice || !draft.trim() || loading) return;
+    if (!practice || !draft.trim() || loading || dialogueBlocked) return;
     const prevTurns = turns;
     const nextTurns: DialogueTurn[] = [...turns, { student: draft.trim() }];
     setTurns(nextTurns);
@@ -399,7 +403,16 @@ export function UnitFlow(props: {
               </Card>
             )}
 
-            {dialogueDone ? (
+            {dialogueBlocked ? (
+              <div className="space-y-3">
+                <p className="rounded-xl bg-muted px-4 py-3 text-sm leading-relaxed">
+                  今はAIにつながっていないため、説明を判定できません。時間をおいてから試してください。
+                </p>
+                <Button tone="plain" onClick={onExit}>
+                  ホームへ
+                </Button>
+              </div>
+            ) : dialogueDone ? (
               <Button onClick={finishDialogue}>結果を見る</Button>
             ) : (
               <div className="space-y-2">

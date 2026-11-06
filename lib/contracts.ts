@@ -54,16 +54,5 @@ export type ScanResponse = {
   }[];
 };
 
-// POST /api/trend  プログラムが数えた結果を、文章にするだけ
-export const TrendRequest = z.object({
-  tally: z
-    .array(z.object({ unitTitle: text(100), stepText: text(200), skillName: text(100), count: z.number().int().min(0).max(100000) }))
-    .max(50),
-});
-export type TrendRequest = z.infer<typeof TrendRequest>;
-export type TrendResponse = {
-  summary: string;
-};
-
 // APIが使えないときに返す印
 export type NotImplemented = { notImplemented: true };
