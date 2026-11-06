@@ -3,7 +3,7 @@
 import type { z } from "zod";
 
 // AI を使う機能。機能ごとに、使う会社とモデルを .env で選べる
-export type AiFunction = "dialogue" | "scan" | "explain" | "explain-gen";
+export type AiFunction = "dialogue" | "scan" | "explain" | "explain-gen" | "question-gen";
 
 export type ProviderId = "anthropic" | "openai" | "google" | "mock";
 

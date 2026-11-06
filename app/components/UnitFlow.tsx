@@ -13,6 +13,7 @@ import { scoreSteps } from "@/lib/engine/mastery";
 import { orderDiagnostic } from "@/lib/engine/predict";
 import { testedSteps } from "@/lib/engine/tally";
 import { offlineDialogue, offlineExplain } from "@/lib/offline";
+import { practiceFor } from "@/lib/practice";
 import { randomSeed, seeded } from "@/lib/rng";
 import { skillById } from "@/lib/skills";
 import type { LearnEvent, NewLearnEvent, Practice, StepStatus, Unit } from "@/lib/types";
@@ -93,7 +94,7 @@ export function UnitFlow(props: {
   };
 
   const newPractice = () => {
-    setPractice(unit.makePractice?.(seeded(randomSeed())) ?? null);
+    setPractice(practiceFor(unit, seeded(randomSeed())));
     setPracticeNo((n) => n + 1);
     setPicked(null);
   };

@@ -1,14 +1,6 @@
-// 用意済みの問題から演習を選ぶ（プログラムで作れない教科の、仮の演習）
+// 用意済みの問題を書くための小さな道具（プログラムで作れない教科の演習）
 
-import { pick, shuffle } from "@/lib/rng";
-import type { Practice, Rng } from "@/lib/types";
-
-export function fromBank(bank: Practice[]) {
-  return (rng: Rng): Practice => {
-    const p = pick(rng, bank);
-    return { ...p, options: shuffle(rng, p.options) };
-  };
-}
+import type { Practice } from "@/lib/types";
 
 // 正解の選択肢から答えを取り出して Practice にする
 export function practice(display: string, options: Practice["options"]): Practice {

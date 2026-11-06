@@ -8,9 +8,12 @@ import { aiStatus } from "@/lib/ai";
 import { offlineFallbackEnabled } from "@/lib/ai/config";
 import { catalogProblems, stepOf, SUBJECTS, UNITS } from "@/lib/catalog";
 import { explanationStatus } from "@/lib/explanations";
+import { practiceFor } from "@/lib/practice";
+import { questionStatus } from "@/lib/questions";
 import { seeded } from "@/lib/rng";
 import { skillById } from "@/lib/skills";
 import { EXPLANATIONS } from "@/lib/units/explanations";
+import { QUESTIONS } from "@/lib/units/questions";
 import { cn } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
@@ -20,6 +23,7 @@ const FN_LABEL: Record<string, string> = {
   scan: "答案の読み取り",
   explain: "解説（確認済みが無いとき）",
   "explain-gen": "解説の事前生成",
+  "question-gen": "問題の下書き",
 };
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
@@ -90,9 +94,14 @@ export default async function ReviewPage() {
       {SUBJECTS.map((subj) =>
         UNITS.filter((u) => u.subject === subj.id && u.ready).map((unit) => {
           const ex = explanationStatus(unit);
+          const qs = questionStatus(unit.id);
           const exData = EXPLANATIONS[unit.id]?.steps ?? {};
           return (
             <Section key={unit.id} title={`${subj.name}／${unit.title}${unit.draft ? "（試作）" : ""}`}>
+              <p className="-mt-2 font-mono text-xs text-muted-foreground">
+                単元ID：{unit.id}　演習：{unit.makePractice ? "プログラムで作る" : "用意済みの問題から選ぶ"}
+                {unit.bank ? `（用意済み ${unit.bank.length}問）` : ""}
+              </p>
               <div className="rounded-2xl border border-border bg-card p-5">
                 <p className="text-xs font-semibold text-muted-foreground">手順</p>
                 <ol className="mt-2 list-decimal space-y-1 pl-5">
@@ -131,9 +140,9 @@ export default async function ReviewPage() {
               </div>
 
               <div className="rounded-2xl border border-border bg-card p-5">
-                <p className="text-xs font-semibold text-muted-foreground">演習の見本（5問。プログラムで作る問題は、毎回このような形で出る）</p>
+                <p className="text-xs font-semibold text-muted-foreground">演習の見本（5問。生徒にはこのような形で出る）</p>
                 <ol className="mt-2 space-y-3">
-                  {Array.from({ length: 5 }, (_, i) => unit.makePractice!(seeded(1000 + i))).map((p, i) => (
+                  {Array.from({ length: 5 }, (_, i) => practiceFor(unit, seeded(1000 + i))!).map((p, i) => (
                     <li key={i} className="text-sm">
                       <p className="whitespace-pre-wrap font-medium">{p.display}</p>
                       <p className="text-good">✓ {p.answer}</p>
@@ -146,6 +155,37 @@ export default async function ReviewPage() {
                     </li>
                   ))}
                 </ol>
+              </div>
+
+              <div className="rounded-2xl border border-border bg-card p-5">
+                <p className="text-xs font-semibold text-muted-foreground">
+                  追加の問題：
+                  {qs.total === 0
+                    ? "まだ無い（npm run gen:questions で AI に下書きさせる／npm run import:questions で表から取り込む）"
+                    : `${qs.total}問中 ${qs.reviewed}問が確認済み（確認済みだけ生徒に出る）`}
+                </p>
+                {qs.total > 0 && (
+                  <ol className="mt-2 space-y-3 text-sm">
+                    {(QUESTIONS[unit.id]?.questions ?? []).map((q) => (
+                      <li key={q.id}>
+                        <p className="font-medium whitespace-pre-wrap">
+                          <span className="font-mono text-xs text-muted-foreground">{q.id}</span> {q.prompt}
+                          <span className={cn("ml-2 text-xs", q.reviewed ? "text-good" : "text-bad")}>{q.reviewed ? "確認済み" : "未確認"}</span>
+                          <span className="ml-2 text-xs text-muted-foreground">{q.source === "ai" ? `AIの下書き（${q.model}）` : "表から取り込み"}</span>
+                        </p>
+                        <ul className="mt-0.5 space-y-0.5">
+                          {q.options.map((o) => (
+                            <li key={o.label} className={cn(o.mistakeStep === null && "font-semibold text-good")}>
+                              {o.mistakeStep === null ? "✓ " : "・"}
+                              {o.label}
+                              {o.mistakeStep && <span className="text-muted-foreground"> → {stepOf(unit, o.mistakeStep)?.text}</span>}
+                            </li>
+                          ))}
+                        </ul>
+                      </li>
+                    ))}
+                  </ol>
+                )}
               </div>
 
               <div className="rounded-2xl border border-border bg-card p-5">

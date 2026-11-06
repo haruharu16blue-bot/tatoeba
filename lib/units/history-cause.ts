@@ -1,7 +1,7 @@
 // 社会「歴史の出来事の因果」（試作）。演習は用意済みの問題から選ぶ。
 
 import type { Unit } from "@/lib/types";
-import { fromBank, practice } from "./bank";
+import { practice } from "./bank";
 
 export const historyCause: Unit = {
   id: "social-cause-effect",
@@ -72,7 +72,7 @@ export const historyCause: Unit = {
       ],
     },
   ],
-  makePractice: fromBank([
+  bank: [
     practice("元寇（モンゴルの襲来）のあと、御家人が幕府に不満をもった主な理由は？", [
       { label: "戦っても新しい領地が得られず、十分な恩賞がもらえなかったから", mistakeStep: null },
       { label: "モンゴルが日本を支配したから", mistakeStep: "h2" },
@@ -91,5 +91,5 @@ export const historyCause: Unit = {
       { label: "石油の値段が大きく下がった", mistakeStep: "h2" },
       { label: "東京オリンピックが開かれた", mistakeStep: "h1" },
     ]),
-  ]),
+  ],
 };

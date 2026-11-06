@@ -1,7 +1,92 @@
-// 英語「現在完了形」（試作）。演習は用意済みの問題から選ぶ。
+// 英語「現在完了形」（試作）。演習は主語・動詞・時を表す語の表から、ルールで作る。
+// 誤答は「どの手順のミスか」から作る：have/has の取り違え（p1）、動詞の形（p2）、時を表す語と時制（p3）。
 
-import type { Unit } from "@/lib/types";
-import { fromBank, practice } from "./bank";
+import { pick, shuffle } from "@/lib/rng";
+import type { Practice, Rng, Unit } from "@/lib/types";
+
+type Subject = { en: string; third: boolean };
+type Verb = {
+  base: string;
+  past: string;
+  pp: string;
+  // 「動詞の形」をまちがえたときの形（過去分詞のつもりで書いてしまう形）
+  wrongForm: string;
+  // 続いていることを言える目的語・場所
+  rest: string[];
+};
+
+export const SUBJECTS: Subject[] = [
+  { en: "I", third: false },
+  { en: "You", third: false },
+  { en: "We", third: false },
+  { en: "They", third: false },
+  { en: "He", third: true },
+  { en: "She", third: true },
+  { en: "Ken", third: true },
+  { en: "My sister", third: true },
+];
+
+export const VERBS: Verb[] = [
+  { base: "live", past: "lived", pp: "lived", wrongForm: "live", rest: ["in Osaka", "in this town"] },
+  { base: "know", past: "knew", pp: "known", wrongForm: "knew", rest: ["Ms. Sato", "this song"] },
+  { base: "study", past: "studied", pp: "studied", wrongForm: "study", rest: ["English", "the guitar"] },
+  { base: "play", past: "played", pp: "played", wrongForm: "play", rest: ["tennis", "the piano"] },
+  { base: "have", past: "had", pp: "had", wrongForm: "have", rest: ["this bike", "a dog"] },
+  { base: "be", past: "was", pp: "been", wrongForm: "be", rest: ["in the brass band", "busy"] },
+  { base: "want", past: "wanted", pp: "wanted", wrongForm: "want", rest: ["a new phone", "to visit Kyoto"] },
+];
+
+// 続いている期間（現在完了）と、終わった時（過去形）
+const SINCE_FOR = ["since 2020", "since last April", "for three years", "for a long time", "since I was ten"];
+const AGO = ["two years ago", "last week", "yesterday", "in 2019"];
+
+const pastOf = (v: Verb, s: Subject) => (v.base === "be" ? (s.en === "You" || s.en === "We" || s.en === "They" ? "were" : "was") : v.past);
+
+// 1問ぶんの正解と誤答を作る
+export function perfectChoices(s: Subject, v: Verb, rest: string, time: string, continuing: boolean) {
+  const aux = s.third ? "has" : "have";
+  const otherAux = s.third ? "have" : "has";
+  const display = `${s.en} ___ (${v.base}) ${rest} ${time}.`;
+  if (continuing) {
+    const answer = `${aux} ${v.pp}`;
+    return {
+      display,
+      answer,
+      options: [
+        { label: answer, mistakeStep: null },
+        { label: `${otherAux} ${v.pp}`, mistakeStep: "p1" },
+        { label: `${aux} ${v.wrongForm}`, mistakeStep: "p2" },
+        { label: pastOf(v, s), mistakeStep: "p3" },
+      ],
+    };
+  }
+  // 「〜前に」「昨日」など終わった時を表す語があるときは過去形
+  const answer = pastOf(v, s);
+  return {
+    display,
+    answer,
+    options: [
+      { label: answer, mistakeStep: null },
+      { label: `${aux} ${v.pp}`, mistakeStep: "p3" },
+      { label: `${otherAux} ${v.pp}`, mistakeStep: "p3" },
+      { label: v.base === "be" ? "be" : v.base, mistakeStep: "p2" },
+    ],
+  };
+}
+
+function makePractice(rng: Rng): Practice {
+  for (;;) {
+    const s = pick(rng, SUBJECTS);
+    const v = pick(rng, VERBS);
+    // 「She has lived ... since I was ten」は主語と I がずれて不自然なので、since I was ten は主語が I のときだけ
+    const continuing = rng() < 0.7;
+    const time = pick(rng, continuing ? SINCE_FOR : AGO);
+    if (time === "since I was ten" && s.en !== "I") continue;
+    const made = perfectChoices(s, v, pick(rng, v.rest), time, continuing);
+    if (new Set(made.options.map((o) => o.label)).size < 4) continue;
+    return { display: made.display, answer: made.answer, options: shuffle(rng, made.options) };
+  }
+}
 
 export const presentPerfect: Unit = {
   id: "english-present-perfect",
@@ -73,24 +158,5 @@ export const presentPerfect: Unit = {
       ],
     },
   ],
-  makePractice: fromBank([
-    practice("They ___ (know) each other for ten years.", [
-      { label: "have known", mistakeStep: null },
-      { label: "has known", mistakeStep: "p1" },
-      { label: "have knew", mistakeStep: "p2" },
-      { label: "knew", mistakeStep: "p3" },
-    ]),
-    practice("My brother ___ (lose) his key, so he can't open the door.", [
-      { label: "has lost", mistakeStep: null },
-      { label: "have lost", mistakeStep: "p1" },
-      { label: "has losed", mistakeStep: "p2" },
-      { label: "lost last year", mistakeStep: "p3" },
-    ]),
-    practice("I ___ (be) to Kyoto twice.", [
-      { label: "have been", mistakeStep: null },
-      { label: "has been", mistakeStep: "p1" },
-      { label: "have be", mistakeStep: "p2" },
-      { label: "went", mistakeStep: "p3" },
-    ]),
-  ]),
+  makePractice,
 };

@@ -65,7 +65,7 @@ export async function runAI<S extends z.ZodType>(
 
 // 確認ページ・/api/health 用の接続状況
 export async function aiStatus() {
-  const fns: AiFunction[] = ["dialogue", "scan", "explain", "explain-gen"];
+  const fns: AiFunction[] = ["dialogue", "scan", "explain", "explain-gen", "question-gen"];
   return {
     functions: Object.fromEntries(
       fns.map((fn) => {

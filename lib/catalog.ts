@@ -1,6 +1,7 @@
 // 教科と単元の一覧。単元を増やすときはここに足す。
 // 中身が試作の単元は draft: true にしておくと、画面に「試作」と出る。
 
+import { validateQuestion } from "@/lib/questions";
 import { SKILLS } from "@/lib/skills";
 import type { Subject, Unit } from "@/lib/types";
 import { chemEquation } from "@/lib/units/chem-equation";
@@ -10,6 +11,7 @@ import { linearEquation } from "@/lib/units/linear-equation";
 import { linearFunction } from "@/lib/units/linear-function";
 import { presentPerfect } from "@/lib/units/present-perfect";
 import { quadratic } from "@/lib/units/quadratic";
+import { QUESTIONS } from "@/lib/units/questions";
 
 export const SUBJECTS: Subject[] = [
   { id: "math", name: "数学" },
@@ -48,7 +50,11 @@ export function catalogProblems(): string[] {
       if (q.options.filter((o) => o.mistakeStep === null).length !== 1) problems.push(`${u.id}: 正解が1つでない診断問題「${q.prompt.slice(0, 20)}」`);
       for (const o of q.options) if (o.mistakeStep && !stepIds.has(o.mistakeStep)) problems.push(`${u.id}: 存在しない手順 ${o.mistakeStep}`);
     }
-    if (!u.makePractice) problems.push(`${u.id}: 演習がない`);
+    for (const p of u.bank ?? []) for (const msg of validateQuestion(u, { prompt: p.display, options: p.options })) problems.push(`${u.id}: 用意済みの問題「${p.display.slice(0, 20)}」：${msg}`);
+    for (const q of QUESTIONS[u.id]?.questions ?? []) for (const msg of validateQuestion(u, q)) problems.push(`${u.id}: 追加の問題 ${q.id}：${msg}`);
+    if (!u.makePractice && (u.bank?.length ?? 0) === 0 && !(QUESTIONS[u.id]?.questions ?? []).some((q) => q.reviewed)) {
+      problems.push(`${u.id}: 演習がない`);
+    }
   }
   return problems;
 }

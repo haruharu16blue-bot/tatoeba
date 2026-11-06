@@ -24,7 +24,7 @@ async function post<Req, Res>(path: string, body: Req): Promise<Res | null> {
 
 type FnStatus = { provider: string; model: string; ready: boolean; priced: boolean };
 export type Health = {
-  functions: Record<"dialogue" | "scan" | "explain" | "explain-gen", FnStatus>;
+  functions: Record<"dialogue" | "scan" | "explain" | "explain-gen" | "question-gen", FnStatus>;
   // AI が使えないとき、生徒に簡易版を見せるか
   offlineFallback: boolean;
   units: number;

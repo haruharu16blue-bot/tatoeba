@@ -3,6 +3,7 @@
 
 import { describe, expect, it } from "vitest";
 import { catalogProblems, UNITS } from "@/lib/catalog";
+import { practiceFor } from "@/lib/practice";
 import { seeded } from "@/lib/rng";
 import { balanced, chemChoices, REACTIONS, solveCoefficients } from "@/lib/units/chem-equation";
 import { linearChoices } from "@/lib/units/linear-equation";
@@ -39,7 +40,7 @@ describe("単元データ", () => {
     it(`${unit.title}：演習は選択肢4つ・正解1つ・答えと一致・手順は実在`, () => {
       const stepIds = new Set(unit.steps.map((s) => s.id));
       for (let seed = 0; seed < 300; seed++) {
-        const p = unit.makePractice!(seeded(seed));
+        const p = practiceFor(unit, seeded(seed))!;
         expect(new Set(p.options.map((o) => o.label)).size).toBe(4);
         const right = p.options.filter((o) => o.mistakeStep === null);
         expect(right).toHaveLength(1);
@@ -49,7 +50,7 @@ describe("単元データ", () => {
     });
 
     it(`${unit.title}：同じ種からは同じ問題`, () => {
-      expect(unit.makePractice!(seeded(42))).toEqual(unit.makePractice!(seeded(42)));
+      expect(practiceFor(unit, seeded(42))).toEqual(practiceFor(unit, seeded(42)));
     });
   }
 });

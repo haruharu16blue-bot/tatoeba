@@ -50,8 +50,11 @@ export type Unit = {
   practicePrompt?: string;
   steps: Step[];
   diagnostic: DiagnosticQuestion[];
-  // 演習はAIに答えを計算させず、プログラムで作る（または用意済みの問題から選ぶ）
+  // 演習の作り方は2通り（両方あってもよい。出し方は lib/practice.ts の practiceFor）
+  // ・makePractice：プログラムで作る（数学・理科・英文法。答えは計算で決まる）
+  // ・bank：用意済みの問題（国語・社会など）。確認済みの追加問題（lib/units/questions）も混ぜて出す
   makePractice?: (rng: Rng) => Practice;
+  bank?: Practice[];
 };
 
 // 記録の出どころ

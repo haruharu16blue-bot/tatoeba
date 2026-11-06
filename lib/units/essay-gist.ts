@@ -1,7 +1,7 @@
 // 国語「評論の要旨をつかむ」（試作）。文章はこのアプリ用に書いた短いもの。
 
 import type { Unit } from "@/lib/types";
-import { fromBank, practice } from "./bank";
+import { practice } from "./bank";
 
 const TOOLS =
   "便利な道具は私たちの時間を増やしたように見える。洗濯機も電子レンジも、家事の時間を大きく減らした。しかし、空いた時間はすぐに別の用事で埋まり、人々は以前より忙しいと感じている。道具が時間を生むのではなく、時間の使い方を決めるのは私たち自身なのだ。";
@@ -68,7 +68,7 @@ export const essayGist: Unit = {
       ],
     },
   ],
-  makePractice: fromBank([
+  bank: [
     practice(
       "地図アプリがあれば、知らない町でも迷わずに目的地に着ける。だが、画面の矢印だけを追っていると、町の景色はほとんど記憶に残らない。迷いながら歩いた道ほど、後でよく覚えているものだ。便利さは、私たちから町を知る機会を少しずつ奪っている。",
       [
@@ -96,5 +96,5 @@ export const essayGist: Unit = {
         { label: "雨の日の方が晴れの日よりも良い", mistakeStep: "j3" },
       ],
     ),
-  ]),
+  ],
 };

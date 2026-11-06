@@ -14,6 +14,8 @@ export const DEFAULT_ROUTES: Record<AiFunction, string> = {
   explain: "google:gemini-3.8-flash",
   // 解説の事前生成：数学の正確さ。人が確認してから使う
   "explain-gen": "google:gemini-4-argon",
+  // 問題の下書き（国語・社会など）：文章を書く力と、誤答を手順のミスに対応させる正確さ。人が確認してから使う
+  "question-gen": "openai:gpt-6-astra",
 };
 
 const ENV_KEYS: Record<AiFunction, string> = {
@@ -21,6 +23,7 @@ const ENV_KEYS: Record<AiFunction, string> = {
   scan: "AI_SCAN",
   explain: "AI_EXPLAIN",
   "explain-gen": "AI_EXPLAIN_GEN",
+  "question-gen": "AI_QUESTION_GEN",
 };
 
 const PROVIDERS: ProviderId[] = ["anthropic", "openai", "google", "mock"];

@@ -10,7 +10,9 @@
     "test": "vitest run",
     "eval:dialogue": "tsx --conditions=react-server --env-file-if-exists=.env.local scripts/eval-dialogue.ts",
     "check": "tsc --noEmit && eslint && vitest run",
-    "gen:explanations": "tsx --conditions=react-server --env-file-if-exists=.env.local scripts/gen-explanations.ts"
+    "gen:explanations": "tsx --conditions=react-server --env-file-if-exists=.env.local scripts/gen-explanations.ts",
+    "gen:questions": "tsx --conditions=react-server --env-file-if-exists=.env.local scripts/gen-questions.ts",
+    "import:questions": "tsx --conditions=react-server scripts/import-questions.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.4.0",
