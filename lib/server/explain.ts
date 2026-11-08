@@ -11,6 +11,8 @@ import { unitById } from "@/lib/catalog";
 import type { ExplainRequest, ExplainResponse } from "@/lib/contracts";
 import { reviewedExplanation } from "@/lib/explanations";
 import { offlineExplain } from "@/lib/offline";
+import { TERM_RULE } from "@/lib/glossary";
+import { labelSteps, STEP_NAME_RULE } from "@/lib/stepLabel";
 import { createCache, HttpError } from "./guards";
 
 const Schema = z.object({
@@ -23,6 +25,8 @@ export const EXPLAIN_SYSTEM =
   "あなたは高校生向け学習アプリ「タトエバ」の解説役です。与えられた手順リストの順に、例題を1手順ずつ解いて見せます。" +
   "「苦手」と付いた手順は、なぜそうするのか・よくある間違いを含めて3〜5文で厚く書きます。それ以外は1〜2文で簡潔に。" +
   "手順を足したり順番を変えたりしないでください。数式は x² や √ などの記号で書き、LaTeXは使いません。" +
+  STEP_NAME_RULE +
+  TERM_RULE +
   "前置き・まとめ・励ましの言葉は書かず、教科書のように淡々と書きます。";
 
 // はじめて学ぶ生徒向け：どの手順も、例題でじっさいに何をするかを見せる
@@ -31,6 +35,8 @@ export const INTRO_SYSTEM =
   "与えられた手順リストの順に、例題を1手順ずつ解いて見せます。各手順は2〜4文で、(1)例題でじっさいに行う計算や操作、(2)なぜそうするのか、を書きます。" +
   "前の手順の結果を次の手順で使い、最後の手順で例題の答えまで出してください。" +
   "手順を足したり順番を変えたりしないでください。数式は x² や √ などの記号で書き、LaTeXは使いません。" +
+  STEP_NAME_RULE +
+  TERM_RULE +
   "前置き・まとめ・励ましの言葉は書かず、教科書のように淡々と書きます。";
 
 export async function runExplain(req: ExplainRequest, ctx: { userId: string }): Promise<ExplainResponse> {
@@ -60,7 +66,7 @@ export async function runExplain(req: ExplainRequest, ctx: { userId: string }): 
   // 手順リストの順に並べ直し、リストにない手順は捨てる
   const byId = new Map(out.sections.map((s) => [s.stepId, s.text]));
   const res: ExplainResponse = {
-    sections: unit.steps.map((s) => ({ stepId: s.id, text: byId.get(s.id) ?? s.text })),
+    sections: unit.steps.map((s) => ({ stepId: s.id, text: labelSteps(unit, byId.get(s.id) ?? s.text) })),
   };
   cache.set(key, res);
   return res;

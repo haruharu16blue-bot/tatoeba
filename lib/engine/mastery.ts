@@ -69,7 +69,7 @@ export function scoreSteps(events: LearnEvent[], now = Date.now(), units: Unit[]
       } else {
         for (const s of e.tested) if (known.has(`${e.unitId}/${s}`)) add(e.unitId, s, WEIGHT.right, 0, e.at, false);
       }
-    } else if (known.has(`${e.unitId}/${e.stepId}`)) {
+    } else if (e.kind === "explain" && known.has(`${e.unitId}/${e.stepId}`)) {
       if (e.status === "said") add(e.unitId, e.stepId, WEIGHT.said, 0, e.at, false);
       else add(e.unitId, e.stepId, 0, WEIGHT[e.status], e.at, true);
     }

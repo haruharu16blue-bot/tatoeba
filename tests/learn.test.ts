@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import { unitById } from "@/lib/catalog";
 import { ExplainRequest } from "@/lib/contracts";
 import { offlineExplain } from "@/lib/offline";
+import { labelSteps } from "@/lib/stepLabel";
 
 describe("はじめて学ぶ", () => {
   const unit = unitById("math-expand")!;
@@ -18,5 +19,12 @@ describe("はじめて学ぶ", () => {
     expect(ExplainRequest.safeParse({ unitId: "x", weakSteps: [], mode: "intro" }).success).toBe(true);
     expect(ExplainRequest.safeParse({ unitId: "x", weakSteps: [] }).success).toBe(true);
     expect(ExplainRequest.safeParse({ unitId: "x", weakSteps: [], mode: "other" }).success).toBe(false);
+  });
+});
+
+describe("手順の名前の言いかえ", () => {
+  const unit = unitById("math-expand")!;
+  it("s1 などを「手順1」に直し、ほかの文字は変えない", () => {
+    expect(labelSteps(unit, "s1 の4つの積と、s2 の式（s10 や xs1 はそのまま）")).toBe("手順1 の4つの積と、手順2 の式（s10 や xs1 はそのまま）");
   });
 });

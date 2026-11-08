@@ -21,6 +21,7 @@ import { randomSeed, seeded } from "@/lib/rng";
 import { skillById } from "@/lib/skills";
 import type { LearnEvent, NewLearnEvent, Practice, StepStatus, Unit } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import { Glossed } from "./Glossed";
 import { BackLink, Bubble, Button, Card, fade, LevelTag, Note, stagger, StatusTag, Typing } from "./ui";
 
 type Stage = "intro" | "diagnose" | "record" | "explain" | "learn" | "practice" | "dialogue" | "result";
@@ -56,8 +57,13 @@ export function UnitFlow(props: {
   onEvent: (e: NewLearnEvent | NewLearnEvent[]) => void;
   onOffline: () => void;
   onExit: () => void;
+  // 用語の意味から、その言葉を習う単元に移る
+  onOpenUnit: (unitId: string) => void;
 }) {
-  const { unit, events, focusSteps, aiReady, offlineFallback, onEvent, onOffline, onExit } = props;
+  const { unit, events, focusSteps, aiReady, offlineFallback, onEvent, onOffline, onExit, onOpenUnit } = props;
+  // 解説の用語を押したら記録する（どの言葉でつまずきやすいかを数えるため）
+  const lookup = (term: string) => onEvent({ kind: "term", unitId: unit.id, term });
+  const gloss = { unitId: unit.id, onLookup: lookup, onOpenUnit };
   // AI が使えず、簡易版も止めているときは、説明の判定はできない
   const dialogueBlocked = aiReady === false && !offlineFallback;
   const [stage, setStage] = useState<Stage>("intro");
@@ -380,7 +386,7 @@ export function UnitFlow(props: {
                           <span className="font-medium text-foreground">{step(s.stepId).text}</span>
                           {weak && <span className="rounded-full bg-accent px-2 py-0.5 text-[11px] font-medium text-primary">重点</span>}
                         </p>
-                        <p className="mt-2 whitespace-pre-wrap text-[15px] leading-relaxed">{s.text}</p>
+                        <Glossed {...gloss} text={s.text} className="mt-2 text-[15px] leading-relaxed" />
                       </Card>
                     </motion.li>
                   );
@@ -446,9 +452,9 @@ export function UnitFlow(props: {
                       <p className="text-xs text-muted-foreground">
                         手順 {learnIndex + 1} / {unit.steps.length}
                       </p>
-                      <p className="mt-1 text-lg leading-snug font-semibold">{step(lessonStep.stepId).text}</p>
+                      <Glossed {...gloss} text={step(lessonStep.stepId).text} className="mt-1 text-lg leading-snug font-semibold" />
                       {lessonStep.text !== `${step(lessonStep.stepId).text}。` && (
-                        <p className="mt-3 whitespace-pre-wrap text-[15px] leading-relaxed">{lessonStep.text}</p>
+                        <Glossed {...gloss} text={lessonStep.text} className="mt-3 text-[15px] leading-relaxed" />
                       )}
                     </Card>
                     <Bubble who="app">{step(lessonStep.stepId).fallbackQuestion}</Bubble>

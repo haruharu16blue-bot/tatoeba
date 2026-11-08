@@ -47,6 +47,12 @@ export function Records(props: {
   const recs = useMemo(() => recommend(events).slice(0, 3), [events]);
   const mistakes = tally.reduce((a, t) => a + t.count, 0);
   const units = new Set(events.map((e) => e.unitId)).size;
+  // 解説で意味を見た言葉（多い順）。何度も見る言葉は、まだ身についていない言葉
+  const terms = useMemo(() => {
+    const n = new Map<string, number>();
+    for (const e of events) if (e.kind === "term") n.set(e.term, (n.get(e.term) ?? 0) + 1);
+    return [...n].sort((x, y) => y[1] - x[1]).slice(0, 8);
+  }, [events]);
 
   // 共通点は決まった形の文にする（回数はプログラムが数えたもの。AIは使わない）
   const summary = useMemo(
@@ -113,6 +119,20 @@ export function Records(props: {
               <p className="text-xs font-semibold text-primary">共通点</p>
               <p className="mt-2 text-[15px] leading-relaxed">{summary}</p>
             </Note>
+          )}
+
+          {terms.length > 0 && (
+            <div>
+              <SectionTitle>解説で調べた言葉</SectionTitle>
+              <ul className="flex flex-wrap gap-2">
+                {terms.map(([t, c]) => (
+                  <li key={t} className="rounded-full bg-accent px-3 py-1 text-sm text-primary">
+                    {t}
+                    <span className="ml-1.5 text-xs tabular-nums text-muted-foreground">{c}回</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
           )}
 
           {recs.length > 0 && (

@@ -171,6 +171,7 @@ export default function Home() {
 
             {view.name === "unit" && (
               <UnitFlow
+                key={view.unitId}
                 unit={unitById(view.unitId)!}
                 events={events}
                 focusSteps={view.focus}
@@ -179,6 +180,7 @@ export default function Home() {
                 onEvent={add}
                 onOffline={markOffline}
                 onExit={() => go("home")}
+                onOpenUnit={(id) => start(id)}
               />
             )}
             {view.name === "records" && (

@@ -39,6 +39,13 @@ const EventSchema = z.discriminatedUnion("kind", [
     stepId: z.string(),
     status: z.enum(["said", "vague", "missing"]),
   }),
+  z.object({
+    id: z.string(),
+    at: z.number(),
+    kind: z.literal("term"),
+    unitId: z.string(),
+    term: z.string(),
+  }),
 ]);
 
 const ExportSchema = z.object({

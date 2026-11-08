@@ -13,6 +13,7 @@ import { unitById } from "@/lib/catalog";
 import type { DialogueRequest, DialogueResponse } from "@/lib/contracts";
 import { checkLeak } from "@/lib/guard";
 import { offlineJudge } from "@/lib/offline";
+import { labelSteps, STEP_NAME_RULE } from "@/lib/stepLabel";
 import type { StepStatus, Unit } from "@/lib/types";
 import { HttpError, log } from "./guards";
 
@@ -34,6 +35,7 @@ const SYSTEM =
   "次に、said でない手順のうち最も前のものを1つだけ focus に選び、生徒が自分で気づけるような短い問いを1つだけ返します。" +
   "問いには具体例（「もし〜だったら？」）を使ってよいですが、手順の文言そのもの・この問題の答え・計算結果は書きません。" +
   "友達どうしのような自然な口調で、1〜2文。「素晴らしい」「いいですね」のような決まり文句、感嘆符の多用、絵文字は使わない。" +
+  STEP_NAME_RULE +
   "良かった点に触れるなら、何が良かったかを具体的に短く。全部 said なら focus は null にし、説明できていたことを一言で伝える。";
 
 // モック（キーなし）のときの見本の答え：キーワード判定＋用意済みの問い
@@ -93,7 +95,7 @@ export async function runDialogue(req: DialogueRequest, ctx: { userId: string })
     const { steps, focus, open } = settle(unit, req, out);
     const hidden = unit.steps.filter((s) => open.includes(s.id));
     const leak = checkLeak(out.question, req.answer, hidden);
-    if (!leak.leaked) return { steps, focus, question: out.question, blocked };
+    if (!leak.leaked) return { steps, focus, question: labelSteps(unit, out.question), blocked };
 
     blocked++;
     log("leak", { unitId: unit.id, reason: leak.reason, attempt: i + 1 });

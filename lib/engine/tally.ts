@@ -7,6 +7,7 @@ export type Tally = { unitId: string; stepId: string; count: number; sources: Se
 export function tallyMistakes(events: LearnEvent[]): Tally[] {
   const map = new Map<string, Tally>();
   for (const e of events) {
+    if (e.kind === "term") continue;
     const stepId = e.kind === "answer" ? e.stepId : e.status === "said" ? null : e.stepId;
     if (!stepId) continue;
     const source: Source = e.kind === "answer" ? e.source : "対話";

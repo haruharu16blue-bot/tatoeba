@@ -11,6 +11,8 @@ import { z } from "zod";
 import { parseRoute, routeFor } from "@/lib/ai/config";
 import { UNITS } from "@/lib/catalog";
 import type { UnitExplanations } from "@/lib/explanations";
+import { TERM_RULE } from "@/lib/glossary";
+import { labelSteps, STEP_NAME_RULE } from "@/lib/stepLabel";
 import type { Unit } from "@/lib/types";
 
 const DIR = "lib/units/explanations";
@@ -27,6 +29,8 @@ const arg = (flag: string) => {
 const SYSTEM =
   "あなたは高校の教科書の解説を書く係です。与えられた単元の手順リストの順に、例題を1手順ずつ解いて見せる解説を書きます。" +
   "各手順について2種類書きます。normal：1〜2文で簡潔に。detailed：その手順が苦手な生徒向けに、なぜそうするのか・よくある間違いを含めて3〜5文。" +
+  STEP_NAME_RULE +
+  TERM_RULE +
   "手順を足したり順番を変えたりしない。数式は x² や √ などの記号で書き、LaTeX は使わない。" +
   "前置き・まとめ・励ましの言葉は書かず、教科書のように淡々と書く。計算は必ず検算する。";
 
@@ -75,7 +79,7 @@ async function main() {
     for (const s of todo) {
       const got = out.steps.find((x) => x.stepId === s.id);
       if (!got) continue;
-      prev.steps[s.id] = { normal: got.normal, detailed: got.detailed, reviewed: false, model: name, generatedAt: now };
+      prev.steps[s.id] = { normal: labelSteps(unit, got.normal), detailed: labelSteps(unit, got.detailed), reviewed: false, model: name, generatedAt: now };
     }
     writeFileSync(file, JSON.stringify(prev, null, 2) + "\n");
     console.log(`○ ${unit.title}：${todo.length}手順を書きました（未確認）→ ${file}`);

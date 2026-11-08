@@ -86,6 +86,14 @@ export type LearnEvent =
       unitId: string;
       stepId: string;
       status: StepStatus;
+    }
+  | {
+      id: string;
+      at: number;
+      // 解説の中の用語を押して、意味を見た
+      kind: "term";
+      unitId: string;
+      term: string;
     };
 
 export type NewLearnEvent = LearnEvent extends infer E ? (E extends LearnEvent ? Omit<E, "id" | "at"> : never) : never;
