@@ -1,0 +1,22 @@
+// 「はじめて学ぶ」の解説（AIなしの簡易版）と、入力の検査
+
+import { describe, expect, it } from "vitest";
+import { unitById } from "@/lib/catalog";
+import { ExplainRequest } from "@/lib/contracts";
+import { offlineExplain } from "@/lib/offline";
+
+describe("はじめて学ぶ", () => {
+  const unit = unitById("math-expand")!;
+
+  it("簡易版は全手順を順番どおりに返し、苦手の印は付けない", () => {
+    const res = offlineExplain(unit, { unitId: unit.id, weakSteps: ["s1"], mode: "intro" });
+    expect(res.sections.map((s) => s.stepId)).toEqual(unit.steps.map((s) => s.id));
+    expect(res.sections.every((s) => !s.text.includes("間違えやすい"))).toBe(true);
+  });
+
+  it("mode は review / intro だけ受け付け、省略もできる", () => {
+    expect(ExplainRequest.safeParse({ unitId: "x", weakSteps: [], mode: "intro" }).success).toBe(true);
+    expect(ExplainRequest.safeParse({ unitId: "x", weakSteps: [] }).success).toBe(true);
+    expect(ExplainRequest.safeParse({ unitId: "x", weakSteps: [], mode: "other" }).success).toBe(false);
+  });
+});

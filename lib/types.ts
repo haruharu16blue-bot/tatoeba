@@ -43,6 +43,8 @@ export type Unit = {
   id: string;
   subject: SubjectId;
   title: string;
+  // 科目（数学I・数学A など）。ホームで並べるときに使う
+  course?: string;
   ready: boolean;
   // 仮の単元（中身が試作）なら true。画面に「試作」と出す
   draft?: boolean;
@@ -50,6 +52,8 @@ export type Unit = {
   practicePrompt?: string;
   steps: Step[];
   diagnostic: DiagnosticQuestion[];
+  // 診断を毎回ちがう数字で作る（あれば diagnostic の代わりに使う。diagnostic は見本）
+  makeDiagnostic?: (rng: Rng) => DiagnosticQuestion[];
   // 演習の作り方は2通り（両方あってもよい。出し方は lib/practice.ts の practiceFor）
   // ・makePractice：プログラムで作る（数学・理科・英文法。答えは計算で決まる）
   // ・bank：用意済みの問題（国語・社会など）。確認済みの追加問題（lib/units/questions）も混ぜて出す

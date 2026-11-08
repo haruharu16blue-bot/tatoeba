@@ -1,8 +1,11 @@
 "use client";
 
-// 1つの単元を 診断 → 記録 → 解説 → 演習 → 対話 の順に進める
+// 1つの単元を進める。入口は2つ：
+// ・たしかめる（習った人）：診断 → 記録 → 解説 → 演習 → 説明
+// ・はじめて学ぶ（まだ習っていない人）：解き方（手順を1つずつ）→ 練習 → 説明
+// 診断の「わからない」や、練習のまちがいから、はじめて学ぶ側の解き方に移れる
 
-import { Check, Send } from "lucide-react";
+import { BookOpen, Check, ChevronRight, ListChecks, Send } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useMemo, useState } from "react";
 import { Textarea } from "@/components/ui/textarea";
@@ -20,16 +23,24 @@ import type { LearnEvent, NewLearnEvent, Practice, StepStatus, Unit } from "@/li
 import { cn } from "@/lib/utils";
 import { BackLink, Bubble, Button, Card, fade, LevelTag, Note, stagger, StatusTag, Typing } from "./ui";
 
-type Stage = "intro" | "diagnose" | "record" | "explain" | "practice" | "dialogue" | "result";
+type Stage = "intro" | "diagnose" | "record" | "explain" | "learn" | "practice" | "dialogue" | "result";
+type Mode = "check" | "learn";
 type Judged = { stepId: string; status: StepStatus }[];
 
-const STAGES: { key: Stage; label: string }[] = [
-  { key: "diagnose", label: "診断" },
-  { key: "record", label: "記録" },
-  { key: "explain", label: "解説" },
-  { key: "practice", label: "演習" },
-  { key: "dialogue", label: "説明" },
-];
+const STAGES: Record<Mode, { key: Stage; label: string }[]> = {
+  check: [
+    { key: "diagnose", label: "診断" },
+    { key: "record", label: "記録" },
+    { key: "explain", label: "解説" },
+    { key: "practice", label: "演習" },
+    { key: "dialogue", label: "説明" },
+  ],
+  learn: [
+    { key: "learn", label: "解き方" },
+    { key: "practice", label: "練習" },
+    { key: "dialogue", label: "説明" },
+  ],
+};
 const MAX_ROUNDS = 3;
 
 const optionClass =
@@ -50,6 +61,12 @@ export function UnitFlow(props: {
   // AI が使えず、簡易版も止めているときは、説明の判定はできない
   const dialogueBlocked = aiReady === false && !offlineFallback;
   const [stage, setStage] = useState<Stage>("intro");
+  const [mode, setMode] = useState<Mode>("check");
+  // はじめて学ぶ：いま見ている手順の番号と、手順ごとの解説
+  const [learnIndex, setLearnIndex] = useState(0);
+  const [lesson, setLesson] = useState<{ stepId: string; text: string }[] | null>(null);
+  // 診断の途中から移ってきたか
+  const [switched, setSwitched] = useState(false);
   const [qIndex, setQIndex] = useState(0);
   const [mistakes, setMistakes] = useState<string[]>([]);
   const [explain, setExplain] = useState<{ stepId: string; text: string }[] | null>(null);
@@ -65,7 +82,11 @@ export function UnitFlow(props: {
 
   const step = (id: string) => stepOf(unit, id)!;
   // 重点手順を試す問題から先に出す
-  const diagnostic = useMemo(() => orderDiagnostic(unit.diagnostic, focusSteps), [unit, focusSteps]);
+  // 作り方がある単元は、開くたびにちがう数字の診断を作る
+  const diagnostic = useMemo(
+    () => orderDiagnostic(unit.makeDiagnostic?.(seeded(randomSeed())) ?? unit.diagnostic, focusSteps),
+    [unit, focusSteps],
+  );
   // 単元を開いた時点の手順ごとの状態（記録が増えても、この画面の中では動かさない）
   const [before] = useState(() => scoreSteps(events));
 
@@ -121,6 +142,33 @@ export function UnitFlow(props: {
     }
   };
 
+  // はじめて学ぶ：例題を全手順ていねいに解説してもらう（AIが無ければ簡易版）
+  const startLearn = async (at = 0, fromDiagnose = false) => {
+    if (!practice) newPractice();
+    setMode("learn");
+    setSwitched(fromDiagnose);
+    setLearnIndex(at);
+    go("learn");
+    if (lesson) return;
+    setError(null);
+    const req = { unitId: unit.id, weakSteps: [], mode: "intro" as const };
+    if (aiReady === false) {
+      setLesson(offlineExplain(unit, req).sections);
+      return;
+    }
+    setLoading(true);
+    try {
+      const res = await ai.explain(req);
+      if (!res) onOffline();
+      setLesson((res ?? offlineExplain(unit, req)).sections);
+    } catch (e) {
+      setError((e as Error).message);
+      setLesson(offlineExplain(unit, req).sections);
+    } finally {
+      setLoading(false);
+    }
+  };
+
   const pickPractice = (i: number) => {
     if (!practice || picked !== null) return;
     setPicked(i);
@@ -166,7 +214,9 @@ export function UnitFlow(props: {
   const allSaid = judged?.every((s) => s.status === "said") ?? false;
   const rounds = turns.filter((t) => t.question).length;
   const dialogueDone = allSaid || rounds >= MAX_ROUNDS;
-  const stageIndex = STAGES.findIndex((s) => s.key === stage);
+  const stages = STAGES[mode];
+  const stageIndex = stages.findIndex((s) => s.key === stage);
+  const lessonStep = lesson?.[learnIndex];
   const pickedRight = practice && picked !== null && practice.options[picked].mistakeStep === null;
 
   // 今回いちばん間違えた手順と、同じ力を使う他の単元
@@ -182,13 +232,15 @@ export function UnitFlow(props: {
       {stageIndex >= 0 && (
         <div className="mb-8">
           <div className="mb-2 flex justify-between text-xs text-muted-foreground">
-            <span className="font-medium text-foreground">{STAGES[stageIndex].label}</span>
+            <span className="font-medium text-foreground">
+              {mode === "learn" ? "はじめて学ぶ" : "たしかめる"}・{stages[stageIndex].label}
+            </span>
             <span>
-              {stageIndex + 1} / {STAGES.length}
+              {stageIndex + 1} / {stages.length}
             </span>
           </div>
           <div className="flex gap-1">
-            {STAGES.map((s, i) => (
+            {stages.map((s, i) => (
               <span key={s.key} className={cn("h-1 flex-1 rounded-full transition-colors", i <= stageIndex ? "bg-primary" : "bg-muted")} />
             ))}
           </div>
@@ -223,10 +275,25 @@ export function UnitFlow(props: {
                 })}
               </ol>
             </Card>
-            <p className="text-sm leading-relaxed text-muted-foreground">
-              診断（{diagnostic.length}問）→ 解説 → 練習 → 説明 の順に進みます。
-            </p>
-            <Button onClick={() => go("diagnose")}>はじめる</Button>
+            <div className="space-y-3">
+              <PathCard
+                icon={<BookOpen className="size-5" />}
+                title="はじめて学ぶ"
+                who="まだ習っていない・自信がない"
+                flow="解き方を手順ごとに見る → 練習 → 説明"
+                onClick={() => startLearn()}
+              />
+              <PathCard
+                icon={<ListChecks className="size-5" />}
+                title="たしかめる"
+                who="習った・解いたことがある"
+                flow={`診断${diagnostic.length}問 → つまずいた手順の解説 → 練習 → 説明`}
+                onClick={() => {
+                  setMode("check");
+                  go("diagnose");
+                }}
+              />
+            </div>
           </motion.section>
         )}
 
@@ -245,6 +312,13 @@ export function UnitFlow(props: {
                     </motion.button>
                   ))}
                 </motion.div>
+                {/* あてずっぽうで答えて、まちがった記録が付かないように */}
+                <button
+                  onClick={() => startLearn(0, true)}
+                  className="w-full rounded-xl px-4 py-3 text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+                >
+                  わからない → 解き方から学ぶ
+                </button>
               </motion.div>
             </AnimatePresence>
           </motion.section>
@@ -319,6 +393,85 @@ export function UnitFlow(props: {
           </motion.section>
         )}
 
+        {stage === "learn" && (
+          <motion.section key="learn" {...fade} className="space-y-6">
+            {switched && (
+              <Note>
+                <p className="text-sm leading-relaxed">「はじめて学ぶ」に切りかえました。この問題は記録していません。</p>
+              </Note>
+            )}
+            <div>
+              <h1 className="text-2xl font-bold tracking-tight">解き方</h1>
+              <p className="mt-2 text-sm text-muted-foreground">例題を、手順ごとに1つずつ解いていきます。</p>
+            </div>
+            <Card className="py-5 text-center">
+              <p className="text-xs text-muted-foreground">例題</p>
+              <p className="mt-1 whitespace-pre-wrap text-xl leading-relaxed font-semibold">{unit.example}</p>
+            </Card>
+
+            {loading && !lesson && (
+              <div className="flex items-center gap-3 text-sm text-muted-foreground">
+                <Typing />
+                AIが解説を書いています
+              </div>
+            )}
+
+            {lesson && lessonStep && (
+              <>
+                {/* 手順の並び（済んだ手順は色つき。押すとその手順に移れる） */}
+                <ol className="flex gap-1.5">
+                  {unit.steps.map((s, i) => (
+                    <li key={s.id} className="flex-1">
+                      <button
+                        onClick={() => setLearnIndex(i)}
+                        aria-label={`手順${i + 1}`}
+                        aria-current={i === learnIndex}
+                        className={cn(
+                          "h-8 w-full rounded-lg text-xs font-medium tabular-nums transition-colors",
+                          i === learnIndex
+                            ? "bg-primary text-primary-foreground"
+                            : i < learnIndex
+                              ? "bg-accent text-primary"
+                              : "bg-muted text-muted-foreground",
+                        )}
+                      >
+                        {i + 1}
+                      </button>
+                    </li>
+                  ))}
+                </ol>
+                <AnimatePresence mode="wait">
+                  <motion.div key={learnIndex} {...fade} className="space-y-4">
+                    <Card>
+                      <p className="text-xs text-muted-foreground">
+                        手順 {learnIndex + 1} / {unit.steps.length}
+                      </p>
+                      <p className="mt-1 text-lg leading-snug font-semibold">{step(lessonStep.stepId).text}</p>
+                      {lessonStep.text !== `${step(lessonStep.stepId).text}。` && (
+                        <p className="mt-3 whitespace-pre-wrap text-[15px] leading-relaxed">{lessonStep.text}</p>
+                      )}
+                    </Card>
+                    <Bubble who="app">{step(lessonStep.stepId).fallbackQuestion}</Bubble>
+                    <p className="text-xs text-muted-foreground">答えは書かなくて大丈夫。頭の中で考えてから次へ進んでください。</p>
+                  </motion.div>
+                </AnimatePresence>
+                <div className="grid grid-cols-[1fr_2fr] gap-2">
+                  <Button tone="plain" disabled={learnIndex === 0} onClick={() => setLearnIndex(learnIndex - 1)}>
+                    前へ
+                  </Button>
+                  {learnIndex + 1 < unit.steps.length ? (
+                    <Button onClick={() => setLearnIndex(learnIndex + 1)}>次の手順</Button>
+                  ) : (
+                    <Button disabled={!practice} onClick={() => go("practice")}>
+                      練習する
+                    </Button>
+                  )}
+                </div>
+              </>
+            )}
+          </motion.section>
+        )}
+
         {stage === "practice" && practice && (
           <motion.section key="practice" {...fade} className="space-y-6">
             <p className="text-sm text-muted-foreground">{unit.practicePrompt}</p>
@@ -360,6 +513,15 @@ export function UnitFlow(props: {
                     ? "正解"
                     : `不正解（つまずいた手順：${step(practice.options[picked].mistakeStep!).text}）`}
                 </p>
+                {!pickedRight && (
+                  <button
+                    onClick={() => startLearn(Math.max(0, unit.steps.findIndex((s) => s.id === practice.options[picked].mistakeStep)))}
+                    className="flex w-full items-center justify-between rounded-xl bg-accent px-4 py-3 text-left text-sm font-medium text-primary"
+                  >
+                    この手順の解き方を見直す
+                    <ChevronRight className="size-4" />
+                  </button>
+                )}
                 <div className="grid grid-cols-[1fr_2fr] gap-2">
                   <Button tone="plain" onClick={newPractice}>
                     別の問題
@@ -485,5 +647,23 @@ export function UnitFlow(props: {
         )}
       </AnimatePresence>
     </div>
+  );
+}
+
+// 入口の選択肢（はじめて学ぶ／たしかめる）
+function PathCard(props: { icon: React.ReactNode; title: string; who: string; flow: string; onClick: () => void }) {
+  return (
+    <button
+      onClick={props.onClick}
+      className="flex w-full items-center gap-4 rounded-2xl border border-border bg-card px-5 py-4 text-left transition-colors hover:border-primary/50 hover:bg-accent/60"
+    >
+      <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-accent text-primary">{props.icon}</span>
+      <span className="flex-1">
+        <span className="block text-[15px] font-semibold">{props.title}</span>
+        <span className="mt-0.5 block text-xs text-muted-foreground">{props.who}</span>
+        <span className="mt-1.5 block text-xs text-muted-foreground">{props.flow}</span>
+      </span>
+      <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
+    </button>
   );
 }

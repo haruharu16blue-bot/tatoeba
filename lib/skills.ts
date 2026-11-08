@@ -18,6 +18,13 @@ export const SKILLS: Skill[] = [
   { id: "evidence", name: "主張と根拠・具体例を区別する", alsoIn: ["小論文", "実験レポート"] },
   { id: "cause-effect", name: "原因と結果をつなぐ", alsoIn: ["地理の産業立地", "化学反応の条件"] },
   { id: "order", name: "出来事や手順の順番を押さえる", alsoIn: ["物語文の読解", "実験の手順"] },
+  { id: "formula", name: "使う公式・定理を選ぶ", alsoIn: ["物理の公式", "化学の計算"] },
+  { id: "calc", name: "計算を最後まで正確にする", alsoIn: ["物理の計算", "化学の量的関係"] },
+  { id: "case", name: "場合分けをする", alsoIn: ["物理の場合分け", "プログラミングの条件分岐"] },
+  { id: "condition", name: "条件・範囲を確かめる", alsoIn: ["物理の単位と条件", "文章題の読み取り"] },
+  { id: "graph", name: "図やグラフにして考える", alsoIn: ["物理のグラフ", "資料のグラフ読み取り"] },
+  { id: "counting", name: "数え方を決める（もれ・重なりなく）", alsoIn: ["確率の文章題", "情報の場合の数"] },
+  { id: "proof", name: "反例や根拠で確かめる", alsoIn: ["論理の文章題", "評論の根拠"] },
 ];
 
 export const skillById = (id: string) => SKILLS.find((s) => s.id === id);

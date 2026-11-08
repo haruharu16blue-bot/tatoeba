@@ -5,7 +5,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Logo } from "@/components/brand/Logo";
 import { ai } from "@/lib/api";
-import { SUBJECTS, UNITS, unitById } from "@/lib/catalog";
+import { MATH_COURSES, SUBJECTS, UNITS, unitById } from "@/lib/catalog";
 import { scoreSteps, type Level } from "@/lib/engine/mastery";
 import { recommend } from "@/lib/engine/predict";
 import { useEvents, useSettings } from "@/lib/store";
@@ -37,6 +37,7 @@ function unitSummary(unit: Unit, steps: ReturnType<typeof scoreSteps>, events: L
 
 export default function Home() {
   const [view, setView] = useState<View>({ name: "home" });
+  const [course, setCourse] = useState("数学I");
   // 機能ごとに AI が使えるか（null＝まだ確認中）
   const [aiReady, setAiReady] = useState<boolean | null>(null);
   const [scanReady, setScanReady] = useState<boolean | null>(null);
@@ -102,15 +103,36 @@ export default function Home() {
                   <SectionTitle>単元</SectionTitle>
                   <div className="space-y-6">
                     {SUBJECTS.map((subj) => {
-                      const units = UNITS.filter((u) => u.subject === subj.id && u.ready);
-                      if (units.length === 0) return null;
+                      const all = UNITS.filter((u) => u.subject === subj.id && u.ready);
+                      if (all.length === 0) return null;
+                      // 数学は単元が多いので、科目（数学I・数学A…）で切りかえて出す
+                      const courses = subj.id === "math" ? MATH_COURSES.filter((c) => all.some((u) => u.course === c)) : [];
+                      const units = courses.length ? all.filter((u) => u.course === course) : all;
                       return (
                         <div key={subj.id}>
                           <p className="mb-2 flex items-center gap-2 text-xs text-muted-foreground">
                             <span className={cn("size-1.5 rounded-full", SUBJECT_DOT[subj.id])} />
                             {subj.name}
                           </p>
+                          {courses.length > 0 && (
+                            <div className="-mx-1 mb-2 flex gap-1.5 overflow-x-auto px-1 pb-1">
+                              {courses.map((c) => (
+                                <button
+                                  key={c}
+                                  onClick={() => setCourse(c)}
+                                  aria-pressed={course === c}
+                                  className={cn(
+                                    "shrink-0 rounded-full border px-3 py-1 text-xs transition-colors",
+                                    course === c ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card text-muted-foreground hover:bg-muted/60",
+                                  )}
+                                >
+                                  {c}
+                                </button>
+                              ))}
+                            </div>
+                          )}
                           <motion.ul
+                            key={courses.length ? course : subj.id}
                             variants={stagger.container}
                             initial="hidden"
                             animate="show"

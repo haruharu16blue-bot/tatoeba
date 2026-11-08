@@ -8,10 +8,12 @@ const id = z.string().min(1).max(64);
 const text = (max: number) => z.string().max(max);
 const Status = z.enum(["said", "vague", "missing"]);
 
-// POST /api/explain  苦手な手順を厚めに、手順リストの順に解説する
+// POST /api/explain  手順リストの順に解説する
+// mode "review"（たしかめる）：苦手な手順を厚めに / "intro"（はじめて学ぶ）：例題を全手順ていねいに
 export const ExplainRequest = z.object({
   unitId: id,
   weakSteps: z.array(id).max(20),
+  mode: z.enum(["review", "intro"]).optional(),
 });
 export type ExplainRequest = z.infer<typeof ExplainRequest>;
 export type ExplainResponse = {

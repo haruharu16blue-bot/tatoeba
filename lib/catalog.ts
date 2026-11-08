@@ -9,6 +9,11 @@ import { essayGist } from "@/lib/units/essay-gist";
 import { historyCause } from "@/lib/units/history-cause";
 import { linearEquation } from "@/lib/units/linear-equation";
 import { linearFunction } from "@/lib/units/linear-function";
+import { MATH1 } from "@/lib/units/math/math1";
+import { MATH2 } from "@/lib/units/math/math2";
+import { MATHA } from "@/lib/units/math/mathA";
+import { MATHB } from "@/lib/units/math/mathB";
+import { MATH3, MATHC } from "@/lib/units/math/mathC3";
 import { presentPerfect } from "@/lib/units/present-perfect";
 import { quadratic } from "@/lib/units/quadratic";
 import { QUESTIONS } from "@/lib/units/questions";
@@ -21,10 +26,19 @@ export const SUBJECTS: Subject[] = [
   { id: "social", name: "社会" },
 ];
 
+// 数学は科目（course）ごとに並べる。表示の順もこの順
+export const MATH_COURSES = ["中学の復習", "数学I", "数学A", "数学II", "数学B", "数学C", "数学III"];
+
 export const UNITS: Unit[] = [
-  linearEquation,
-  quadratic,
-  linearFunction,
+  { ...linearEquation, course: "中学の復習" },
+  { ...linearFunction, course: "中学の復習" },
+  { ...quadratic, course: "数学I" },
+  ...MATH1,
+  ...MATHA,
+  ...MATH2,
+  ...MATHB,
+  ...MATHC,
+  ...MATH3,
   presentPerfect,
   chemEquation,
   essayGist,
