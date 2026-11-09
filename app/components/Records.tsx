@@ -1,6 +1,6 @@
 "use client";
 
-// 記録：間違いの共通点と、次に練習するとよい単元
+// マイページ：ログイン（記録のクラウド保存）と、記録（間違いの共通点・次に練習するとよい単元）
 
 import { ChevronRight } from "lucide-react";
 import { useMemo, useRef, useState } from "react";
@@ -23,14 +23,17 @@ import { summarizeTrend } from "@/lib/trend";
 import { SKILLS, skillById } from "@/lib/skills";
 import { exportData, importData } from "@/lib/store";
 import type { LearnEvent } from "@/lib/types";
+import type { AccountState } from "@/lib/cloud";
+import { AccountCard } from "./AccountCard";
 import { Button, Card, LevelTag, Meter, Note, SectionTitle } from "./ui";
 
 export function Records(props: {
   events: LearnEvent[];
-  onClear: () => void;
+  onClear: () => void | Promise<void>;
   onStart: (unitId: string, focusSteps: string[]) => void;
+  account: AccountState;
 }) {
-  const { events, onClear, onStart } = props;
+  const { events, onClear, onStart, account } = props;
   const fileRef = useRef<HTMLInputElement>(null);
   const [confirming, setConfirming] = useState(false);
 
@@ -95,7 +98,10 @@ export function Records(props: {
   return (
     <section className="space-y-10">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight">記録</h1>
+        <h1 className="text-2xl font-bold tracking-tight">マイページ</h1>
+        <div className="mt-5">
+          <AccountCard account={account} />
+        </div>
         <dl className="mt-5 grid grid-cols-3 divide-x divide-border rounded-2xl border border-border bg-card py-4 text-center">
           {[
             { label: "記録", value: events.length },
@@ -183,7 +189,9 @@ export function Records(props: {
       <div>
         <SectionTitle>バックアップ</SectionTitle>
         <p className="mb-3 text-sm leading-relaxed text-muted-foreground">
-          記録はこの端末に保存されます。別の端末へ移すときは、書き出したファイルを読み込んでください。
+          {account.user
+            ? "記録はクラウドにも保存されています。念のため、ファイルに書き出しておくこともできます。"
+            : "記録はこの端末に保存されます。別の端末へ移すときは、ログインするか、書き出したファイルを読み込んでください。"}
         </p>
         <div className="grid grid-cols-2 gap-2">
           <Button tone="plain" onClick={download} disabled={events.length === 0}>
@@ -215,7 +223,7 @@ export function Records(props: {
           <AlertDialogHeader>
             <AlertDialogTitle>記録をすべて消しますか？</AlertDialogTitle>
             <AlertDialogDescription>
-              {events.length}件の記録が消え、元に戻せません。残したいときは、先に書き出してください。
+              {events.length}件の記録が消え、元に戻せません。{account.user && "クラウドに保存した記録も消えます。"}残したいときは、先に書き出してください。
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

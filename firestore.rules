@@ -1,0 +1,27 @@
+rules_version = '2';
+
+// タトエバの記録。本人（ログインした uid）だけが、自分の記録を読み書きできる。
+// 記録の形は lib/store.ts の EventSchema と同じ。知らない項目や大きすぎる値は書けない。
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /users/{uid}/events/{eventId} {
+      function isOwner() {
+        return request.auth != null && request.auth.uid == uid;
+      }
+      function validEvent() {
+        let d = request.resource.data;
+        return d.keys().hasOnly(['id', 'at', 'kind', 'unitId', 'source', 'stepId', 'tested', 'status', 'term'])
+          && d.id == eventId
+          && d.at is number
+          && d.kind in ['answer', 'explain', 'term']
+          && d.unitId is string && d.unitId.size() <= 64;
+      }
+      allow read, delete: if isOwner();
+      allow create, update: if isOwner() && validEvent();
+    }
+    // それ以外は誰も読み書きできない
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

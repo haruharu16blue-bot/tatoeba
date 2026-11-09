@@ -1,6 +1,7 @@
 // 教科と単元の一覧。単元を増やすときはここに足す。
 // 中身が試作の単元は draft: true にしておくと、画面に「試作」と出る。
 
+import { GLOSSARY } from "@/lib/glossary";
 import { validateQuestion } from "@/lib/questions";
 import { SKILLS } from "@/lib/skills";
 import type { Subject, Unit } from "@/lib/types";
@@ -46,6 +47,21 @@ export const UNITS: Unit[] = [
 ];
 
 export const unitById = (id: string) => UNITS.find((u) => u.id === id);
+
+// ホームの検索：単元名にふくまれるか、用語一覧の言葉なら、その言葉を習う単元を出す
+export function searchUnits(query: string): { unit: Unit; via: string | null }[] {
+  const q = query.trim().toLowerCase();
+  if (!q) return [];
+  const out = new Map<string, { unit: Unit; via: string | null }>();
+  for (const u of UNITS) if (u.ready && u.title.toLowerCase().includes(q)) out.set(u.id, { unit: u, via: null });
+  for (const t of GLOSSARY) {
+    if (!t.unit || out.has(t.unit)) continue;
+    if (![t.term, ...(t.aka ?? [])].some((w) => w.toLowerCase().includes(q))) continue;
+    const u = unitById(t.unit);
+    if (u?.ready) out.set(u.id, { unit: u, via: t.term });
+  }
+  return [...out.values()].slice(0, 12);
+}
 export const subjectName = (id: string) => SUBJECTS.find((s) => s.id === id)?.name ?? "";
 export const stepOf = (unit: Unit, stepId: string) => unit.steps.find((s) => s.id === stepId);
 

@@ -1,19 +1,21 @@
 "use client";
 
-import { Camera, ChartNoAxesColumn, ChevronRight, House } from "lucide-react";
+import { Camera, ChevronRight, CircleUser, House, Search } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Logo } from "@/components/brand/Logo";
 import { ai } from "@/lib/api";
-import { MATH_COURSES, SUBJECTS, UNITS, unitById } from "@/lib/catalog";
+import { MATH_COURSES, searchUnits, SUBJECTS, UNITS, unitById } from "@/lib/catalog";
 import { scoreSteps, type Level } from "@/lib/engine/mastery";
 import { recommend } from "@/lib/engine/predict";
+import { useAccount } from "@/lib/cloud";
 import { useEvents, useSettings } from "@/lib/store";
 import type { LearnEvent, Unit } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import { HomeTop } from "./components/HomeTop";
 import { Records } from "./components/Records";
 import { Scan } from "./components/Scan";
-import { Button, fade, LevelTag, Meter, Note, SectionTitle, stagger, SUBJECT_DOT } from "./components/ui";
+import { fade, LevelTag, Meter, SectionTitle, stagger, SUBJECT_DOT } from "./components/ui";
 import { UnitFlow } from "./components/UnitFlow";
 
 type Tab = "home" | "scan" | "records";
@@ -22,7 +24,7 @@ type View = { name: Tab } | { name: "unit"; unitId: string; focus: string[] };
 const TABS = [
   { key: "home", label: "ホーム", icon: House },
   { key: "scan", label: "答案", icon: Camera },
-  { key: "records", label: "記録", icon: ChartNoAxesColumn },
+  { key: "records", label: "マイページ", icon: CircleUser },
 ] as const;
 
 // 単元の到達度と、いちばん低い手順の状態
@@ -38,11 +40,14 @@ function unitSummary(unit: Unit, steps: ReturnType<typeof scoreSteps>, events: L
 export default function Home() {
   const [view, setView] = useState<View>({ name: "home" });
   const [course, setCourse] = useState("数学I");
+  const [query, setQuery] = useState("");
   // 機能ごとに AI が使えるか（null＝まだ確認中）
   const [aiReady, setAiReady] = useState<boolean | null>(null);
   const [scanReady, setScanReady] = useState<boolean | null>(null);
   const [offlineFallback, setOfflineFallback] = useState(true);
   const { events, loaded, add, clear } = useEvents();
+  // ログイン中は、記録をクラウドと同期する（lib/cloud.ts）
+  const account = useAccount();
   const { settings, update } = useSettings();
   const markOffline = useCallback(() => setAiReady(false), []);
   const go = (name: Tab) => {
@@ -65,7 +70,7 @@ export default function Home() {
 
   const steps = useMemo(() => scoreSteps(events), [events]);
   const recs = useMemo(() => recommend(events), [events]);
-  const top = recs[0];
+  const found = useMemo(() => searchUnits(query), [query]);
   const tab: Tab = view.name === "unit" ? "home" : view.name;
   const viewKey = view.name === "unit" ? `unit:${view.unitId}` : view.name;
 
@@ -88,17 +93,51 @@ export default function Home() {
           <motion.div key={viewKey} {...fade}>
             {view.name === "home" && (
               <div className="space-y-10">
-                {loaded && top && (
-                  <Note>
-                    <p className="text-xs font-semibold text-primary">{top.kind === "ahead" ? "おすすめ" : "復習"}</p>
-                    <p className="mt-1.5 text-lg font-bold">{unitById(top.unitId)!.title}</p>
-                    <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{top.reason}</p>
-                    <Button className="mt-4 h-10 w-auto px-5 text-sm" onClick={() => start(top.unitId, top.focusSteps)}>
-                      はじめる
-                    </Button>
-                  </Note>
+                {loaded && (
+                  <HomeTop
+                    events={events}
+                    name={account.user?.name ?? null}
+                    recs={recs}
+                    onStart={start}
+                    onScan={() => go("scan")}
+                  />
                 )}
-
+                {/* 単元名か用語でさがす（例：「因数」「判別式」） */}
+                <div className="relative -mt-4">
+                  <Search className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-muted-foreground" />
+                  <input
+                    type="search"
+                    value={query}
+                    onChange={(e) => setQuery(e.target.value)}
+                    placeholder="単元や用語でさがす（例：因数、判別式）"
+                    className="h-11 w-full rounded-xl border border-border bg-card pr-3 pl-10 text-[15px] outline-none focus:border-primary"
+                  />
+                </div>
+                {query.trim() ? (
+                  <section>
+                    <SectionTitle>さがした結果</SectionTitle>
+                    {found.length === 0 ? (
+                      <p className="text-sm text-muted-foreground">見つかりませんでした。別の言葉でさがしてみてください。</p>
+                    ) : (
+                      <ul className="divide-y divide-border overflow-hidden rounded-2xl border border-border bg-card">
+                        {found.map(({ unit: u, via }) => (
+                          <li key={u.id}>
+                            <button onClick={() => start(u.id)} className="flex w-full items-center gap-3 px-4 py-3.5 text-left transition-colors hover:bg-muted/60">
+                              <span className="flex-1">
+                                <span className="block text-[15px] font-medium">{u.title}</span>
+                                <span className="mt-0.5 block text-xs text-muted-foreground">
+                                  {u.course ?? SUBJECTS.find((x) => x.id === u.subject)?.name}
+                                  {via && `・「${via}」を習う単元`}
+                                </span>
+                              </span>
+                              <ChevronRight className="size-4 text-muted-foreground" />
+                            </button>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </section>
+                ) : (
                 <section>
                   <SectionTitle>単元</SectionTitle>
                   <div className="space-y-6">
@@ -166,6 +205,7 @@ export default function Home() {
                     })}
                   </div>
                 </section>
+                )}
               </div>
             )}
 
@@ -184,7 +224,15 @@ export default function Home() {
               />
             )}
             {view.name === "records" && (
-              <Records events={events} onClear={clear} onStart={start} />
+              <Records
+                events={events}
+                account={account}
+                onClear={async () => {
+                  if (account.user) await account.clearCloud();
+                  clear();
+                }}
+                onStart={start}
+              />
             )}
             {view.name === "scan" && <Scan settings={settings} aiReady={scanReady} onSettings={update} onEvent={add} />}
           </motion.div>

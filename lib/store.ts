@@ -139,13 +139,32 @@ export function useEvents() {
   return { events, loaded, add, clear };
 }
 
+// ── クラウドとの同期用（lib/cloud.ts から使う）
+export const EventsSchema = z.array(EventSchema);
+export const getEvents = () => eventStore.get();
+export const subscribeEvents = (l: () => void) => eventStore.subscribe(l);
+
+// ほかの端末の記録を、id で重ねて合わせる（同じ id は1つに。古い順に並べ、多すぎたら古いものから捨てる）
+export function mergeEvents(incoming: LearnEvent[]): void {
+  const byId = new Map(eventStore.get().map((e) => [e.id, e]));
+  let added = 0;
+  for (const e of incoming) {
+    if (!byId.has(e.id)) {
+      byId.set(e.id, e);
+      added++;
+    }
+  }
+  if (added === 0) return;
+  eventStore.set([...byId.values()].sort((x, y) => x.at - y.at).slice(-MAX_EVENTS));
+}
+
 export function useSettings() {
   const settings = useSyncExternalStore(settingsStore.subscribe, settingsStore.get, settingsStore.getServer);
   const update = useCallback((patch: Partial<Settings>) => settingsStore.set({ ...settingsStore.get(), ...patch }), []);
   return { settings, update };
 }
 
-// 記録の書き出し・読み込み（アカウントが無いので、端末を移るときはこれで運ぶ）
+// 記録の書き出し・読み込み（ログインしていない人が端末を移るときは、これで運ぶ）
 export function exportData(): string {
   return JSON.stringify(
     { app: "tatoeba", version: 2, exportedAt: Date.now(), events: eventStore.get(), settings: settingsStore.get() },
