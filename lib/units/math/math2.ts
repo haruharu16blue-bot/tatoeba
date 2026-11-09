@@ -1,5 +1,6 @@
 // 数学II（試作）。問題は毎回数字が変わる。
 
+import { between, plot } from "@/lib/figure";
 import { pick, shuffle } from "@/lib/rng";
 import { mathUnit } from "./define";
 import { coin, co, cpx, fac, frac, lin, lineEq, nCr, nz, poly, q, qadd, qmul, qs, qsub, ri, root, sqrtParts, sub, sup, xp, type Q } from "./fmt";
@@ -534,6 +535,10 @@ export const integralArea = mathUnit({
       const cs = down ? [1, -(al + be), al * be] : [-1, al + be, -al * be];
       return {
         q: `放物線 y = ${poly(cs)} と x 軸で囲まれた部分の面積は？`,
+        fig: (() => {
+          const f = (x: number) => cs[0] * x * x + cs[1] * x + cs[2];
+          return { axes: true, aspect: "free" as const, items: [{ t: "fill" as const, pts: between(() => 0, f, al, be) }, { t: "line" as const, pts: plot(f, al - 1, be + 1) }] };
+        })(),
         a: frac(d ** 3, 6),
         w: [[frac(-(d ** 3), 6), "s3"], [frac(d ** 3, 12), "s2"], [frac(d ** 3, 2), "s1"]],
       };
@@ -546,6 +551,20 @@ export const integralArea = mathUnit({
       const lineInt = frac(m * (be * be - al * al) + 2 * n * d, 2);
       return {
         q: `放物線 y = x² と直線 ${lineEq(q(m), q(n))} で囲まれた部分の面積は？`,
+        fig: (() => {
+          const f = (x: number) => x * x;
+          const g = (x: number) => m * x + n;
+          return {
+            axes: true,
+            aspect: "free" as const,
+            items: [
+              { t: "fill" as const, pts: between(g, f, al, be) },
+              // 囲まれた部分が大きく見えるよう、交点の少し外側までだけ描く
+              { t: "line" as const, pts: plot(f, al - 0.4, be + 0.4) },
+              { t: "line" as const, pts: plot(g, al - 0.4, be + 0.4) },
+            ],
+          };
+        })(),
         a: frac(d ** 3, 6),
         w: [[frac(-(d ** 3), 6), "s3"], [lineInt, "s2"], [frac(d ** 3, 2), "s1"]],
       };

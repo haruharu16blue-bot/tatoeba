@@ -2,6 +2,7 @@
 // 「手順」が、診断・記録・解説・演習・対話の全部をつなぐ背骨になる。
 // 手順はそれぞれ「スキル」（単元をまたいで共通する力）に属し、先回り予測はスキル単位で考える。
 
+import type { Figure } from "@/lib/figure";
 export type SubjectId = "math" | "english" | "science" | "japanese" | "social";
 
 export type Subject = { id: SubjectId; name: string };
@@ -28,12 +29,14 @@ export type Step = {
 
 export type Choice = { label: string; mistakeStep: string | null };
 
-export type DiagnosticQuestion = { prompt: string; options: Choice[] };
+// figure：問題の図（あれば問題文の下に描く。lib/figure.ts）
+export type DiagnosticQuestion = { prompt: string; options: Choice[]; figure?: Figure };
 
 export type Practice = {
   display: string;
   answer: string;
   options: Choice[];
+  figure?: Figure;
 };
 
 // 乱数。演習を種（seed）から作れるようにして、同じ問題を再現・検査できるようにする
@@ -49,6 +52,8 @@ export type Unit = {
   // 仮の単元（中身が試作）なら true。画面に「試作」と出す
   draft?: boolean;
   example?: string;
+  // 例題の図（あれば「はじめて学ぶ」や解説の例題の下に描く）
+  exampleFigure?: Figure;
   practicePrompt?: string;
   steps: Step[];
   diagnostic: DiagnosticQuestion[];

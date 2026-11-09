@@ -1,5 +1,6 @@
 // 数学I（試作）。問題は毎回数字が変わる。誤答はそれぞれ「どの手順でつまずくと出るか」を計算で作る。
 
+import { triangleFigure, triFromSAS, triFromSides } from "@/lib/figure";
 import { gcd, pick, shuffle } from "@/lib/rng";
 import { mathUnit } from "./define";
 import { co, coin, frac, lin, nz, poly, ri, root, rootFrac, sqrtParts, surd } from "./fmt";
@@ -533,7 +534,13 @@ export const trigRatio = mathUnit({
         tan: [F(o, a), [[F(a, o), "s1"], [F(o, h), "s2"], [F(a, h), "s2"]]],
       };
       const [ans, w] = set[fn];
-      return { q: `直角三角形で、斜辺が ${h}、角 A の対辺が ${o}、隣辺が ${a} のとき ${fn} A は？`, a: ans, w };
+      // A を左下、直角を C に。BC が対辺、CA が隣辺、AB が斜辺
+      const T = { A: [0, 0] as [number, number], C: [a, 0] as [number, number], B: [a, o] as [number, number] };
+      const fig = {
+        aspect: "equal" as const,
+        items: triangleFigure(T, { sides: { a: `${o}`, b: `${a}`, c: `${h}` }, right: "C", extra: [{ t: "angle", at: T.A, a: T.B, b: T.C }] }),
+      };
+      return { q: `直角三角形で、斜辺が ${h}、角 A の対辺が ${o}、隣辺が ${a} のとき ${fn} A は？`, a: ans, w, fig };
     },
     (r) => {
       const deg = pick(r, [120, 135, 150, 30, 45, 60, 180, 90]);
@@ -561,11 +568,20 @@ export const trigRatio = mathUnit({
   ],
 });
 
+// 1辺 a と2角 A, B の三角形の図（b を求める）
+function sineFig(a: number, A: number, B: number) {
+  const s = (d: number) => Math.sin((d * Math.PI) / 180);
+  const C = 180 - A - B;
+  const T = triFromSides(a, (a * s(B)) / s(A), (a * s(C)) / s(A));
+  return { aspect: "equal" as const, items: triangleFigure(T, { sides: { a: `${a}`, b: "?" }, angles: { A: `${A}°`, B: `${B}°` } }) };
+}
+
 export const sineCosine = mathUnit({
   id: "sine-cosine",
   course: C,
   title: "正弦定理・余弦定理",
   example: "b = 3, c = 5, A = 60° のとき a",
+  exampleFigure: { aspect: "equal", items: triangleFigure(triFromSAS(3, 5, 60), { sides: { a: "?", b: "3", c: "5" }, angles: { A: "60°" } }) },
   steps: [
     ["s1", "わかっている辺と角から、使う定理を選ぶ", "formula", "2辺とその間の角がわかっているとき、使うのは正弦定理？余弦定理？", ["余弦定理", "正弦定理", "選ぶ", "間の角", "向かい"]],
     ["s2", "定理の式に正しく代入する", "substitute", "a² = b² + c² - 2bc cos A に、b = 3, c = 5 を入れるとどうなる？", ["代入", "入れる", "cos", "sin"]],
@@ -580,6 +596,7 @@ export const sineCosine = mathUnit({
       const a2 = b * b + c * c + sg * b * c;
       return {
         q: `△ABC で b = ${b}, c = ${c}, A = ${A}° のとき a は？`,
+        fig: { aspect: "equal" as const, items: triangleFigure(triFromSAS(b, c, A), { sides: { a: "?", b: `${b}`, c: `${c}` }, angles: { A: `${A}°` } }) },
         a: root(a2),
         w: [[root(b * b + c * c), "s1"], [root(b * b + c * c - sg * b * c), "s2"], [`${a2}`, "s3"]],
       };
@@ -599,6 +616,7 @@ export const sineCosine = mathUnit({
       const noB = surd(i2 === 1 ? 0 : 2 * a * o2, i2, i2 === 1 ? 2 * a * o2 : 0, kA);
       return {
         q: `△ABC で a = ${a}, A = ${A}°, B = ${B}° のとき b は？`,
+        fig: sineFig(a, A, B),
         a: ans,
         w: [[inv, "s2"], [noB, "s3"], [`${a}`, "s1"]],
       };

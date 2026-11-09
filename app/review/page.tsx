@@ -15,6 +15,7 @@ import { skillById } from "@/lib/skills";
 import { EXPLANATIONS } from "@/lib/units/explanations";
 import { QUESTIONS } from "@/lib/units/questions";
 import { cn } from "@/lib/utils";
+import { FigureView } from "../components/FigureView";
 
 export const dynamic = "force-dynamic";
 
@@ -125,6 +126,7 @@ export default async function ReviewPage() {
                       <p className="whitespace-pre-wrap font-medium">
                         {i + 1}. {q.prompt}
                       </p>
+                      {q.figure && <FigureView figure={q.figure} className="my-2 ml-0 max-w-[260px]" />}
                       <ul className="mt-1 space-y-0.5 text-sm">
                         {q.options.map((o) => (
                           <li key={o.label} className={cn(o.mistakeStep === null && "font-semibold text-good")}>

@@ -1,5 +1,6 @@
 // 数学C・数学III（試作）。問題は毎回数字が変わる。
 
+import { type FigItem, type Pt } from "@/lib/figure";
 import { pick, shuffle } from "@/lib/rng";
 import { mathUnit } from "./define";
 import { coin, cpx, frac, lin, nz, piStr, ri, root, sup, xp } from "./fmt";
@@ -34,6 +35,7 @@ export const vectorDot = mathUnit({
       const [a1, a2, b1, b2] = [nz(r, -5, 5), nz(r, -5, 5), nz(r, -5, 5), nz(r, -5, 5)];
       return {
         q: `a = (${a1}, ${a2}), b = (${b1}, ${b2}) のとき、内積 a・b は？`,
+        fig: { axes: true, aspect: "equal" as const, items: [...vec([a1, a2], "a"), ...vec([b1, b2], "b")] },
         a: `${a1 * b1 + a2 * b2}`,
         w: [[`${a1 * b1 - a2 * b2}`, "s2"], [`(${a1 * b1}, ${a2 * b2})`, "s2"], [`${a1 * b2 + a2 * b1}`, "s1"]],
       };
@@ -58,12 +60,33 @@ export const vectorDot = mathUnit({
       const [ck, sk] = COS[th];
       return {
         q: `|a| = ${p}, |b| = ${qq} で、a と b のなす角が ${th}° のとき a・b は？`,
+        fig: (() => {
+          const A: Pt = [p, 0];
+          const B: Pt = [qq * Math.cos((th * Math.PI) / 180), qq * Math.sin((th * Math.PI) / 180)];
+          const O: Pt = [0, 0];
+          const items: FigItem[] = [
+            ...vec(A, "a"),
+            ...vec(B, "b"),
+            { t: "angle", at: O, a: A, b: B },
+            { t: "label", at: O, text: `${th}°`, dir: [Math.cos((th * Math.PI) / 360), Math.sin((th * Math.PI) / 360)], off: 30 },
+          ];
+          return { aspect: "equal" as const, items };
+        })(),
         a: halfRoot(p * qq, ck),
         w: [[`${p * qq}`, "s2"], [halfRoot(p * qq, sk), "s3"], [halfRoot(p * qq, -ck), "s3"]],
       };
     },
   ],
 });
+
+// 原点からの矢印と、その先の名前
+function vec(to: Pt, name: string): FigItem[] {
+  const l = Math.hypot(to[0], to[1]) || 1;
+  return [
+    { t: "arrow", from: [0, 0], to },
+    { t: "label", at: to, text: name, dir: [to[0] / l, to[1] / l], off: 12 },
+  ];
+}
 
 // 角度（π/12 単位）を 0 以上 2π 未満に
 const mod24 = (u: number) => ((u % 24) + 24) % 24;

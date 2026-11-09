@@ -23,6 +23,7 @@ import { cn } from "@/lib/utils";
 import { AskAI, type AskContext } from "./AskAI";
 import { Composer } from "./Composer";
 import { ExplainHelp } from "./ExplainHelp";
+import { FigureView } from "./FigureView";
 import { Glossed } from "./Glossed";
 import { BackLink, Bubble, Button, Card, fade, LevelTag, Note, stagger, StatusTag, Typing } from "./ui";
 
@@ -333,6 +334,7 @@ export function UnitFlow(props: {
             <AnimatePresence mode="wait">
               <motion.div key={qIndex} {...fade} className="space-y-5">
                 <h2 className="whitespace-pre-wrap text-lg leading-relaxed font-semibold">{diagnostic[qIndex].prompt}</h2>
+                {diagnostic[qIndex].figure && <FigureView figure={diagnostic[qIndex].figure!} className="mt-4" />}
                 <motion.div variants={stagger.container} initial="hidden" animate="show" className="space-y-2">
                   {diagnostic[qIndex].options.map((o) => (
                     <motion.button key={o.label} variants={stagger.item} onClick={() => answerDiagnostic(o.mistakeStep)} className={optionClass}>
@@ -389,6 +391,7 @@ export function UnitFlow(props: {
             <div>
               <h1 className="text-2xl font-bold tracking-tight">解き方</h1>
               <p className="mt-2 whitespace-pre-wrap text-sm text-muted-foreground">例：{unit.example}</p>
+              {unit.exampleFigure && <FigureView figure={unit.exampleFigure} className="mt-3" />}
             </div>
             {loading && (
               <div className="flex items-center gap-3 text-sm text-muted-foreground">
@@ -435,6 +438,7 @@ export function UnitFlow(props: {
             <Card className="py-5 text-center">
               <p className="text-xs text-muted-foreground">例題</p>
               <p className="mt-1 whitespace-pre-wrap text-xl leading-relaxed font-semibold">{unit.example}</p>
+              {unit.exampleFigure && <FigureView figure={unit.exampleFigure} className="mt-3" />}
             </Card>
 
             {loading && !lesson && (
@@ -507,6 +511,7 @@ export function UnitFlow(props: {
               <motion.div key={practiceNo} {...fade} className="space-y-5">
                 <Card className="py-7 text-center">
                   <p className="whitespace-pre-wrap text-xl leading-relaxed font-semibold">{practice.display}</p>
+                  {practice.figure && <FigureView figure={practice.figure} className="mt-4" />}
                 </Card>
                 <motion.div variants={stagger.container} initial="hidden" animate="show" className="space-y-2">
                   {practice.options.map((o, i) => {
@@ -565,6 +570,7 @@ export function UnitFlow(props: {
           <motion.section key="dialogue" {...fade} className="space-y-6">
             <Card className="py-4 text-center">
               <p className="whitespace-pre-wrap leading-relaxed font-semibold">{practice.display}</p>
+              {practice.figure && <FigureView figure={practice.figure} className="mt-3 max-w-[240px]" />}
             </Card>
             <div className="space-y-4">
               <Bubble who="app">さっきの問題の解き方を、友達に教えるつもりで説明してみて。答えの数字より、何をどの順番でするかが大事。</Bubble>

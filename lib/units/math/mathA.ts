@@ -1,5 +1,6 @@
 // 数学A（試作）。問題は毎回数字が変わる。
 
+import { bisectorFigure, chordsFigure, secantFigure } from "@/lib/figure";
 import { gcd, pick, shuffle } from "@/lib/rng";
 import { mathUnit } from "./define";
 import { fact, frac, nCr, nPr, ri, root } from "./fmt";
@@ -150,6 +151,7 @@ export const angleBisector = mathUnit({
   course: C,
   title: "角の二等分線と比",
   example: "AB = 6, AC = 4, BC = 5 のとき BD",
+  exampleFigure: bisectorFigure(5, 4, 6, { AB: "6", AC: "4", BC: "5", BD: "?" }),
   steps: [
     ["s1", "図で、どの辺の比がどの線分の比になるかを確かめる", "graph", "B に近いほうの線分 BD に対応するのは、AB と AC のどっち？", ["図", "対応", "近い", "どの辺"]],
     ["s2", "AB : AC = BD : DC を当てはめる", "formula", "∠A の二等分線は、BC をどんな比に分ける？", ["比", "AB:AC", "二等分線", "分ける"]],
@@ -170,6 +172,7 @@ export const angleBisector = mathUnit({
         const [mine, other] = askB ? [p, qq] : [qq, p];
         return {
           q: `△ABC で AB = ${AB}, AC = ${AC}, BC = ${BC}。∠A の二等分線と BC の交点を D とするとき ${askB ? "BD" : "DC"} は？`,
+          fig: bisectorFigure(BC, AC, AB, { AB: `${AB}`, AC: `${AC}`, BC: `${BC}`, [askB ? "BD" : "DC"]: "?" }),
           a: `${mine * u}`,
           w: [[`${other * u}`, "s1"], [frac(BC, 2), "s2"], [frac(BC * mine, other), "s3"]],
         };
@@ -187,6 +190,7 @@ export const angleBisector = mathUnit({
         if (AB + AC <= BC || AB + BC <= AC || AC + BC <= AB) continue;
         return {
           q: `△ABC で AB = ${AB}, AC = ${AC}。∠A の二等分線と BC の交点を D とすると BD = ${BD} のとき DC は？`,
+          fig: bisectorFigure(BC, AC, AB, { AB: `${AB}`, AC: `${AC}`, BD: `${BD}`, DC: "?" }),
           a: `${qq * u}`,
           w: [[frac(BD * AB, AC), "s1"], [`${BD}`, "s2"], [`${BD * AC}`, "s3"]],
         };
@@ -203,6 +207,7 @@ export const angleBisector = mathUnit({
         if (AB + AC <= BC || AB + BC <= AC || AC + BC <= AB) continue;
         return {
           q: `△ABC で AB = ${AB}, AC = ${AC}, BC = ${BC}。∠A の二等分線と BC の交点を D とするとき、BD : DC は？`,
+          fig: bisectorFigure(BC, AC, AB, { AB: `${AB}`, AC: `${AC}`, BC: `${BC}` }),
           a: `${p} : ${qq}`,
           w: [[`${qq} : ${p}`, "s1"], ["1 : 1", "s2"], [`${p} : ${p + qq}`, "s3"]],
         };
@@ -216,6 +221,7 @@ export const powerOfPoint = mathUnit({
   course: C,
   title: "方べきの定理",
   example: "PA = 4, PB = 3, PC = 2 のとき PD",
+  exampleFigure: chordsFigure(4, 3, 2, 6, ["4", "3", "2", "?"]),
   steps: [
     ["s1", "点 P から円までの線分を正しく読む（PB は P から遠いほうの点まで）", "graph", "P が円の外にあるとき、PB は PA + AB？ それとも AB？", ["図", "外", "内", "PからBまで", "遠い"]],
     ["s2", "PA・PB = PC・PD（接線なら PT²）の式を立てる", "formula", "交わる2本の線で、等しくなるのはどの長さの積？", ["方べき", "積", "PT²", "等しい"]],
@@ -230,6 +236,7 @@ export const powerOfPoint = mathUnit({
       const c = pick(r, divs);
       return {
         q: `円の2つの弦 AB, CD が点 P で交わり、PA = ${a}, PB = ${b}, PC = ${c} のとき PD は？`,
+        fig: chordsFigure(a, b, c, (a * b) / c, [`${a}`, `${b}`, `${c}`, "?"]),
         a: `${(a * b) / c}`,
         w: [[frac(a * c, b), "s2"], [`${a + b - c}`, "s1"], [`${a * b}`, "s3"]],
       };
@@ -239,6 +246,7 @@ export const powerOfPoint = mathUnit({
       const e = ri(r, 1, 8);
       return {
         q: `円の外の点 P から引いた直線が円と A, B で交わり（P, A, B の順）、PA = ${a}, AB = ${e}。P から引いた接線の接点を T とするとき PT は？`,
+        fig: secantFigure(a, e, { tangent: true, label: "?" }, [`${a}`, `${e}`]),
         a: root(a * (a + e)),
         w: [[root(a * e), "s1"], [`${a * (a + e)}`, "s3"], [`${a + e}`, "s2"]],
       };
@@ -252,6 +260,7 @@ export const powerOfPoint = mathUnit({
       const c = pick(r, cs);
       return {
         q: `円の外の点 P から引いた2本の直線が、円と A, B および C, D で交わる（P に近いほうが A, C）。PA = ${a}, AB = ${e}, PC = ${c} のとき PD は？`,
+        fig: secantFigure(a, e, { tangent: false, pc: c, pd: (a * pb) / c, labels: [`${c}`, "?"] }, [`${a}`, `${e}`]),
         a: `${(a * pb) / c}`,
         w: [[frac(a * e, c), "s1"], [frac(a * c, pb), "s2"], [`${a * pb}`, "s3"]],
       };
