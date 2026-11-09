@@ -5,10 +5,9 @@
 // ・はじめて学ぶ（まだ習っていない人）：解き方（手順を1つずつ）→ 練習 → 説明
 // 診断の「わからない」や、練習のまちがいから、はじめて学ぶ側の解き方に移れる
 
-import { BookOpen, Check, ChevronRight, ListChecks, Send } from "lucide-react";
+import { BookOpen, Check, ChevronRight, ListChecks } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useMemo, useState } from "react";
-import { Textarea } from "@/components/ui/textarea";
 import { ai } from "@/lib/api";
 import { stepOf, UNITS } from "@/lib/catalog";
 import type { DialogueTurn } from "@/lib/contracts";
@@ -22,6 +21,7 @@ import { skillById } from "@/lib/skills";
 import type { LearnEvent, NewLearnEvent, Practice, StepStatus, Unit } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { AskAI, type AskContext } from "./AskAI";
+import { Composer } from "./Composer";
 import { ExplainHelp } from "./ExplainHelp";
 import { Glossed } from "./Glossed";
 import { BackLink, Bubble, Button, Card, fade, LevelTag, Note, stagger, StatusTag, Typing } from "./ui";
@@ -567,7 +567,10 @@ export function UnitFlow(props: {
               <p className="whitespace-pre-wrap leading-relaxed font-semibold">{practice.display}</p>
             </Card>
             <div className="space-y-4">
-              <Bubble who="app">さっきの問題の解き方を、友達に教えるつもりで文章で説明してみて。答えの数字より、何をどの順番でするかが大事。</Bubble>
+              <Bubble who="app">さっきの問題の解き方を、友達に教えるつもりで説明してみて。答えの数字より、何をどの順番でするかが大事。</Bubble>
+              {turns.length === 0 && !dialogueBlocked && (
+                <ExplainHelp unitId={unit.id} example={unit.example} answer={practice.answer} aiReady={aiReady} stepCount={unit.steps.length} />
+              )}
               {turns.map((t, i) => (
                 <div key={i} className="space-y-4">
                   <Bubble who="me">{t.student}</Bubble>
@@ -606,33 +609,14 @@ export function UnitFlow(props: {
             ) : dialogueDone ? (
               <Button onClick={finishDialogue}>結果を見る</Button>
             ) : (
-              <div className="space-y-2">
-                <ExplainHelp
-                  unitId={unit.id}
-                  example={unit.example}
-                  answer={practice.answer}
-                  aiReady={aiReady}
-                  stepCount={unit.steps.length}
-                  showSample={turns.length === 0}
-                  onInsert={(w) => setDraft((d) => (d && !/[。、\s]$/.test(d) ? `${d}。${w}` : d + w))}
-                />
-                <Textarea
-                  value={draft}
-                  onChange={(e) => setDraft(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) send();
-                  }}
-                  rows={3}
-                  maxLength={1000}
-                  placeholder="例：まず、〜する。次に、〜。最後に、〜。"
-                  className="min-h-24 rounded-xl bg-card text-[15px] leading-relaxed"
-                />
-                <Button onClick={send} disabled={loading || !draft.trim()}>
-                  <Send className="size-4" />
-                  送る
-                  <span className="text-xs font-normal opacity-70">あと{MAX_ROUNDS - rounds}回</span>
-                </Button>
-              </div>
+              <Composer
+                value={draft}
+                onChange={setDraft}
+                onSend={send}
+                sending={loading}
+                remaining={MAX_ROUNDS - rounds}
+                placeholder={turns.length === 0 ? "例：まず、〜する。次に、〜。最後に、〜。" : "質問に答えてみよう"}
+              />
             )}
           </motion.section>
         )}

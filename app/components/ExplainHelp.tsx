@@ -4,10 +4,9 @@
 // ・何を書くか（何をするか・なぜか。答えの数字だけではない）
 // ・書き方の見本：その単元の例題で、AIが書いたもの（いま解いた練習とは数字がちがう）。
 //   AIが使えない・練習の答えが入ってしまったときは、別の単元の用意済みの見本を出す
-// ・書き出しのことば（押すと入力欄に足される）
-// を出す。
+// を出す。会話の中に小さなリンクとして置き、押すと開く。書き出しのことばは Composer にある。
 
-import { ChevronDown } from "lucide-react";
+import { ChevronDown, Lightbulb } from "lucide-react";
 import { useState } from "react";
 import { ai } from "@/lib/api";
 import { checkLeak } from "@/lib/guard";
@@ -28,8 +27,6 @@ const SAMPLES = [
   },
 ];
 
-const STARTERS = ["まず、", "次に、", "最後に、", "なぜなら、", "気をつけるのは、"];
-
 type Sample = { problem: string; text: string; own: boolean };
 
 export function ExplainHelp(props: {
@@ -39,8 +36,6 @@ export function ExplainHelp(props: {
   // いま説明する練習問題の答え。見本にこれが入っていたら使わない
   answer: string;
   aiReady: boolean | null;
-  onInsert: (s: string) => void;
-  showSample: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const [sample, setSample] = useState<Sample | null>(null);
@@ -69,60 +64,43 @@ export function ExplainHelp(props: {
   };
 
   return (
-    <div className="space-y-3">
-      {props.showSample && (
-        <div className="rounded-xl border border-border bg-card">
-          <button
-            type="button"
-            onClick={toggle}
-            aria-expanded={open}
-            className="flex w-full items-center justify-between px-4 py-3 text-left text-sm"
-          >
-            <span>
-              <span className="font-medium">何を書けばいい？</span>
-              <span className="ml-2 text-xs text-muted-foreground">書き方の見本</span>
-            </span>
-            <ChevronDown className={cn("size-4 text-muted-foreground transition-transform", open && "rotate-180")} />
-          </button>
-          {open && (
-            <div className="space-y-3 border-t border-border px-4 py-3 text-sm leading-relaxed">
-              <ul className="list-disc space-y-1 pl-5">
-                <li>文章で書きます。式や答えの数字だけでなく、<b>何をするか</b>を順番に。</li>
-                <li>手順は{props.stepCount}つくらい。「まず・次に・最後に」でつなぐと書きやすい。</li>
-                <li>「なぜそうするか」や「気をつけること」もあると、なおよい。</li>
-                <li>きれいな文でなくて大丈夫。足りないところは、あとで質問されます。</li>
-              </ul>
-              <div className="rounded-lg bg-muted px-3 py-2.5">
-                {sample ? (
-                  <>
-                    <p className="text-xs text-muted-foreground">
-                      見本（{sample.own ? "例題" : "別の単元の問題"}：{sample.problem}）
-                    </p>
-                    <p className="mt-1 whitespace-pre-wrap">{sample.text}</p>
-                  </>
-                ) : (
-                  <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                    <Typing />
-                    見本を用意しています
-                  </div>
-                )}
+    <div className="pl-[42px]">
+      <button
+        type="button"
+        onClick={toggle}
+        aria-expanded={open}
+        className="inline-flex items-center gap-1.5 rounded-full px-1 py-0.5 text-sm text-primary underline-offset-4 hover:underline"
+      >
+        <Lightbulb className="size-4" />
+        何を書けばいい？
+        <ChevronDown className={cn("size-3.5 transition-transform", open && "rotate-180")} />
+      </button>
+      {open && (
+        <div className="mt-2 space-y-3 rounded-2xl bg-muted/70 px-4 py-3.5 text-sm leading-relaxed">
+          <ul className="list-disc space-y-1 pl-5 text-muted-foreground">
+            <li>
+              式や答えだけでなく、<b className="text-foreground">何をするか</b>を順番に（手順は{props.stepCount}つくらい）
+            </li>
+            <li>「なぜそうするか」「気をつけること」もあるとよい</li>
+            <li>きれいな文でなくて大丈夫。足りない所はあとで聞かれます</li>
+          </ul>
+          <div className="rounded-xl bg-card px-3.5 py-3">
+            {sample ? (
+              <>
+                <p className="text-xs text-muted-foreground">
+                  見本（{sample.own ? "例題" : "別の単元の問題"}：{sample.problem}）
+                </p>
+                <p className="mt-1 whitespace-pre-wrap">{sample.text}</p>
+              </>
+            ) : (
+              <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                <Typing />
+                見本を用意しています
               </div>
-            </div>
-          )}
+            )}
+          </div>
         </div>
       )}
-      <div className="flex flex-wrap gap-1.5">
-        {STARTERS.map((s) => (
-          <button
-            key={s}
-            type="button"
-            onClick={() => props.onInsert(s)}
-            className="rounded-full bg-accent px-3 py-1 text-xs text-primary hover:bg-accent/70"
-          >
-            {s}
-          </button>
-        ))}
-      </div>
     </div>
   );
 }

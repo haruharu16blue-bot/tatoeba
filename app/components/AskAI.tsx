@@ -4,12 +4,14 @@
 // 言葉の意味や考え方には答えるが、いま解いている問題の答えは言わない（サーバーで検査する）。
 // AIが使えないときは、用語一覧に載っている言葉だけ答える。
 
-import { MessageCircleQuestion, Send, X } from "lucide-react";
+import { MessageCircleQuestion, Mic, Send, Square, X } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
 import { ai } from "@/lib/api";
 import { offlineAsk } from "@/lib/ask";
 import { splitTerms } from "@/lib/glossary";
+import { appendSpoken, useSpeech } from "@/lib/speech";
+import { cn } from "@/lib/utils";
 import { Bubble, Typing } from "./ui";
 
 export type AskContext = { screen: string; problem?: string; answer?: string };
@@ -21,6 +23,8 @@ export function AskAI(props: { unitId: string; context: AskContext; aiReady: boo
   const [draft, setDraft] = useState("");
   const [pending, setPending] = useState<string | null>(null);
   const end = useRef<HTMLDivElement>(null);
+  // 声で質問する（話した言葉が入力欄に入る。送るのは自分で）
+  const speech = useSpeech((t) => setDraft((d) => appendSpoken(d, t)));
 
   useEffect(() => {
     end.current?.scrollIntoView({ block: "end" });
@@ -127,6 +131,7 @@ export function AskAI(props: { unitId: string; context: AskContext; aiReady: boo
                 <div ref={end} />
               </div>
 
+              {speech.error && <p className="px-5 pb-2 text-xs text-bad">{speech.error}</p>}
               {suggestions.length > 0 && !pending && (
                 <div className="flex gap-2 overflow-x-auto px-5 pb-2">
                   {suggestions.map((s) => (
@@ -148,8 +153,23 @@ export function AskAI(props: { unitId: string; context: AskContext; aiReady: boo
                 }}
                 className="flex items-center gap-2 border-t border-border px-4 py-3"
               >
+                {speech.supported && (
+                  <button
+                    type="button"
+                    onClick={speech.toggle}
+                    aria-pressed={speech.listening}
+                    aria-label={speech.listening ? "音声入力を止める" : "声で入力する"}
+                    className={cn(
+                      "grid size-11 shrink-0 place-items-center rounded-xl border transition-colors",
+                      speech.listening ? "animate-pulse border-bad/40 bg-bad/10 text-bad" : "border-border bg-card text-muted-foreground hover:text-foreground",
+                    )}
+                  >
+                    {speech.listening ? <Square className="size-3.5 fill-current" /> : <Mic className="size-4" />}
+                  </button>
+                )}
                 <input
-                  value={draft}
+                  readOnly={speech.listening}
+                  value={speech.listening && speech.interim ? appendSpoken(draft, speech.interim) : draft}
                   onChange={(e) => setDraft(e.target.value)}
                   maxLength={300}
                   placeholder="例：「項」ってなに？"
