@@ -17,7 +17,11 @@ import { Bubble, Typing } from "./ui";
 export type AskContext = { screen: string; problem?: string; answer?: string };
 type Turn = { q: string; a: string };
 
-export function AskAI(props: { unitId: string; context: AskContext; aiReady: boolean | null }) {
+export function AskAI(props: {
+  unitId: string;
+  context: AskContext;
+  aiReady: boolean | null;
+}) {
   const [open, setOpen] = useState(false);
   const [turns, setTurns] = useState<Turn[]>([]);
   const [draft, setDraft] = useState("");
@@ -32,7 +36,11 @@ export function AskAI(props: { unitId: string; context: AskContext; aiReady: boo
 
   // 画面に出ている用語から、聞けそうな質問を3つまで出す
   const suggestions = [
-    ...new Set(splitTerms(props.context.screen).flatMap((p) => (typeof p === "string" ? [] : [p.term.term]))),
+    ...new Set(
+      splitTerms(props.context.screen).flatMap((p) =>
+        typeof p === "string" ? [] : [p.term.term],
+      ),
+    ),
   ]
     .slice(0, 3)
     .map((t) => `「${t}」ってどういう意味？`);
@@ -67,7 +75,7 @@ export function AskAI(props: { unitId: string; context: AskContext; aiReady: boo
     <>
       {/* ヘッダーの右上に重ねて置く（下に置くと、送るボタンなどに重なるため）。ヘッダーは上に固定なので、いつでも押せる */}
       <div className="pointer-events-none fixed inset-x-0 top-0 z-30">
-        <div className="mx-auto flex h-14 max-w-xl items-center justify-end px-5">
+        <div className="mx-auto flex h-14 max-w-xl items-center justify-end px-5 lg:mt-4 lg:max-w-none lg:pr-10 lg:pl-60">
           <button
             type="button"
             hidden={open}
@@ -98,14 +106,21 @@ export function AskAI(props: { unitId: string; context: AskContext; aiReady: boo
               animate={{ y: 0 }}
               exit={{ y: "100%" }}
               transition={{ type: "spring", damping: 30, stiffness: 300 }}
-              className="fixed inset-x-0 bottom-0 z-50 mx-auto flex max-h-[80vh] max-w-xl flex-col rounded-t-3xl border border-border bg-background pb-[env(safe-area-inset-bottom)] shadow-2xl"
+              className="fixed inset-x-0 bottom-0 z-50 mx-auto flex max-h-[80vh] max-w-xl flex-col rounded-t-3xl border border-border bg-background pb-[env(safe-area-inset-bottom)] shadow-2xl lg:inset-x-auto lg:right-8 lg:bottom-8 lg:w-[420px] lg:max-h-[72vh] lg:rounded-3xl"
             >
               <div className="flex items-center justify-between border-b border-border px-5 py-3">
                 <div>
                   <p className="font-semibold">質問する</p>
-                  <p className="text-xs text-muted-foreground">言葉の意味や考え方に答えます。いま解いている問題の答えは言いません。</p>
+                  <p className="text-xs text-muted-foreground">
+                    言葉の意味や考え方に答えます。いま解いている問題の答えは言いません。
+                  </p>
                 </div>
-                <button type="button" onClick={() => setOpen(false)} aria-label="閉じる" className="-mr-1 p-1 text-muted-foreground hover:text-foreground">
+                <button
+                  type="button"
+                  onClick={() => setOpen(false)}
+                  aria-label="閉じる"
+                  className="-mr-1 p-1 text-muted-foreground hover:text-foreground"
+                >
                   <X className="size-5" />
                 </button>
               </div>
@@ -131,7 +146,9 @@ export function AskAI(props: { unitId: string; context: AskContext; aiReady: boo
                 <div ref={end} />
               </div>
 
-              {speech.error && <p className="px-5 pb-2 text-xs text-bad">{speech.error}</p>}
+              {speech.error && (
+                <p className="px-5 pb-2 text-xs text-bad">{speech.error}</p>
+              )}
               {suggestions.length > 0 && !pending && (
                 <div className="flex gap-2 overflow-x-auto px-5 pb-2">
                   {suggestions.map((s) => (
@@ -158,18 +175,30 @@ export function AskAI(props: { unitId: string; context: AskContext; aiReady: boo
                     type="button"
                     onClick={speech.toggle}
                     aria-pressed={speech.listening}
-                    aria-label={speech.listening ? "音声入力を止める" : "声で入力する"}
+                    aria-label={
+                      speech.listening ? "音声入力を止める" : "声で入力する"
+                    }
                     className={cn(
                       "grid size-11 shrink-0 place-items-center rounded-xl border transition-colors",
-                      speech.listening ? "animate-pulse border-bad/40 bg-bad/10 text-bad" : "border-border bg-card text-muted-foreground hover:text-foreground",
+                      speech.listening
+                        ? "animate-pulse border-bad/40 bg-bad/10 text-bad"
+                        : "border-border bg-card text-muted-foreground hover:text-foreground",
                     )}
                   >
-                    {speech.listening ? <Square className="size-3.5 fill-current" /> : <Mic className="size-4" />}
+                    {speech.listening ? (
+                      <Square className="size-3.5 fill-current" />
+                    ) : (
+                      <Mic className="size-4" />
+                    )}
                   </button>
                 )}
                 <input
                   readOnly={speech.listening}
-                  value={speech.listening && speech.interim ? appendSpoken(draft, speech.interim) : draft}
+                  value={
+                    speech.listening && speech.interim
+                      ? appendSpoken(draft, speech.interim)
+                      : draft
+                  }
                   onChange={(e) => setDraft(e.target.value)}
                   maxLength={300}
                   placeholder="例：「項」ってなに？"
