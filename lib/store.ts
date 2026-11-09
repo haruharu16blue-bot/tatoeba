@@ -30,6 +30,9 @@ const EventSchema = z.discriminatedUnion("kind", [
     source: z.enum(["診断", "演習", "撮影"]),
     stepId: z.string().nullable(),
     tested: z.array(z.string()),
+    problem: z.string().max(300).optional(),
+    picked: z.string().max(300).optional(),
+    correct: z.string().max(300).optional(),
   }),
   z.object({
     id: z.string(),

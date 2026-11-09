@@ -11,7 +11,7 @@ import { useMemo, useState } from "react";
 import { ai } from "@/lib/api";
 import { stepOf, UNITS } from "@/lib/catalog";
 import type { DialogueTurn } from "@/lib/contracts";
-import { scoreSteps } from "@/lib/engine/mastery";
+import { stepReason, stepStates } from "@/lib/engine/ladder";
 import { orderDiagnostic } from "@/lib/engine/predict";
 import { testedSteps } from "@/lib/engine/tally";
 import { offlineDialogue, offlineExplain } from "@/lib/offline";
@@ -24,8 +24,9 @@ import { AskAI, type AskContext } from "./AskAI";
 import { Composer } from "./Composer";
 import { ExplainHelp } from "./ExplainHelp";
 import { FigureView } from "./FigureView";
+import { Burst, Confetti, pop, shake } from "./fx";
 import { Glossed } from "./Glossed";
-import { BackLink, Bubble, Button, Card, fade, LevelTag, Note, stagger, StatusTag, Typing } from "./ui";
+import { BackLink, Bubble, Button, Card, fade, Note, StageTag, stagger, StatusTag, Typing } from "./ui";
 
 type Stage = "intro" | "diagnose" | "record" | "explain" | "learn" | "practice" | "dialogue" | "result";
 type Mode = "check" | "learn";
@@ -96,8 +97,8 @@ export function UnitFlow(props: {
     () => orderDiagnostic(unit.makeDiagnostic?.(seeded(randomSeed())) ?? unit.diagnostic, focusSteps),
     [unit, focusSteps],
   );
-  // 単元を開いた時点の手順ごとの状態（記録が増えても、この画面の中では動かさない）
-  const [before] = useState(() => scoreSteps(events));
+  // 単元を開いた時点の手順ごとの段階（記録が増えても、この画面の中では動かさない）
+  const [before] = useState(() => stepStates(events));
 
   // この回の間違いを手順ごとに数える。数えるのはプログラム
   const tally = useMemo(() => {
@@ -112,13 +113,18 @@ export function UnitFlow(props: {
     window.scrollTo({ top: 0 });
   };
 
-  const answer = (source: "診断" | "演習", options: Practice["options"], mistakeStep: string | null) => {
+  // 答えを記録する。まちがえたときは、問題・選んだ答え・正しい答えも残す（マイページで「何をまちがえたか」を見せる）
+  const answer = (source: "診断" | "演習", problem: string, options: Practice["options"], picked: Practice["options"][number]) => {
+    const mistakeStep = picked.mistakeStep;
     if (mistakeStep) setMistakes((m) => [...m, mistakeStep]);
-    onEvent({ kind: "answer", unitId: unit.id, source, stepId: mistakeStep, tested: testedSteps(options) });
+    const detail = mistakeStep
+      ? { problem: problem.slice(0, 300), picked: picked.label.slice(0, 300), correct: options.find((o) => o.mistakeStep === null)?.label.slice(0, 300) }
+      : {};
+    onEvent({ kind: "answer", unitId: unit.id, source, stepId: mistakeStep, tested: testedSteps(options), ...detail });
   };
 
-  const answerDiagnostic = (mistakeStep: string | null) => {
-    answer("診断", diagnostic[qIndex].options, mistakeStep);
+  const answerDiagnostic = (o: Practice["options"][number]) => {
+    answer("診断", diagnostic[qIndex].prompt, diagnostic[qIndex].options, o);
     if (qIndex + 1 < diagnostic.length) setQIndex(qIndex + 1);
     else go("record");
   };
@@ -181,7 +187,7 @@ export function UnitFlow(props: {
   const pickPractice = (i: number) => {
     if (!practice || picked !== null) return;
     setPicked(i);
-    answer("演習", practice.options, practice.options[i].mistakeStep);
+    answer("演習", practice.display, practice.options, practice.options[i]);
   };
 
   const send = async () => {
@@ -292,13 +298,17 @@ export function UnitFlow(props: {
             <Card className="p-0">
               <ol className="divide-y divide-border">
                 {unit.steps.map((s, i) => {
-                  const level = before.get(`${unit.id}/${s.id}`)?.level ?? "untried";
+                  const st = before.get(`${unit.id}/${s.id}`);
                   return (
                     <li key={s.id} className="flex items-center gap-3 px-5 py-3.5 text-[15px]">
                       <span className="w-4 shrink-0 text-sm text-muted-foreground tabular-nums">{i + 1}</span>
-                      <span className="flex-1">{s.text}</span>
+                      <span className="flex-1">
+                        {s.text}
+                        {/* なぜその段階か（例：2回まちがえ・3問続けて正解） */}
+                        {st && st.stage !== "untried" && <span className="mt-0.5 block text-xs text-muted-foreground">{stepReason(st)}</span>}
+                      </span>
                       {/* まだ解いていない手順には何も付けない（静かに見せる） */}
-                      {level !== "untried" && <LevelTag level={level} />}
+                      {st && st.stage !== "untried" && <StageTag stage={st.stage} />}
                     </li>
                   );
                 })}
@@ -316,7 +326,7 @@ export function UnitFlow(props: {
                 icon={<ListChecks className="size-5" />}
                 title="たしかめる"
                 who="習った・解いたことがある"
-                flow={`診断${diagnostic.length}問 → つまずいた手順の解説 → 練習 → 説明`}
+                flow={`診断${diagnostic.length}問 → まちがえた手順の解説 → 練習 → 説明`}
                 onClick={() => {
                   setMode("check");
                   go("diagnose");
@@ -337,7 +347,7 @@ export function UnitFlow(props: {
                 {diagnostic[qIndex].figure && <FigureView figure={diagnostic[qIndex].figure!} className="mt-4" />}
                 <motion.div variants={stagger.container} initial="hidden" animate="show" className="space-y-2">
                   {diagnostic[qIndex].options.map((o) => (
-                    <motion.button key={o.label} variants={stagger.item} onClick={() => answerDiagnostic(o.mistakeStep)} className={optionClass}>
+                    <motion.button key={o.label} variants={stagger.item} onClick={() => answerDiagnostic(o)} className={optionClass}>
                       {o.label}
                     </motion.button>
                   ))}
@@ -521,18 +531,31 @@ export function UnitFlow(props: {
                       <motion.button
                         key={o.label}
                         variants={stagger.item}
+                        // 選んだ答えがまちがいなら揺れ、正解の選択肢は弾む
+                        animate={show ? (correct ? pop : picked === i ? shake : undefined) : undefined}
+                        whileTap={show ? undefined : { scale: 0.98 }}
                         onClick={() => pickPractice(i)}
                         disabled={show}
                         className={cn(
                           optionClass,
-                          "flex items-center justify-between gap-3 disabled:cursor-default",
+                          "relative flex items-center justify-between gap-3 disabled:cursor-default",
                           show && correct && "border-good bg-good/5 hover:border-good hover:bg-good/5",
                           show && !correct && picked === i && "border-bad/60 bg-bad/5 text-bad hover:border-bad/60 hover:bg-bad/5",
                           show && !correct && picked !== i && "opacity-50 hover:border-border hover:bg-card",
                         )}
                       >
                         {o.label}
-                        {show && correct && <Check className="size-4 shrink-0 text-good" />}
+                        {show && correct && (
+                          <motion.span
+                            initial={{ scale: 0, rotate: -45 }}
+                            animate={{ scale: 1, rotate: 0 }}
+                            transition={{ type: "spring", stiffness: 500, damping: 15 }}
+                            className="relative grid size-6 shrink-0 place-items-center rounded-full bg-good text-white"
+                          >
+                            <Check className="size-3.5" strokeWidth={3} />
+                            {picked === i && <Burst trigger={practiceNo} />}
+                          </motion.span>
+                        )}
                       </motion.button>
                     );
                   })}
@@ -541,11 +564,23 @@ export function UnitFlow(props: {
             </AnimatePresence>
             {picked !== null && (
               <motion.div {...fade} className="space-y-4">
-                <p className="text-[15px] leading-relaxed">
-                  {pickedRight
-                    ? "正解"
-                    : `不正解（つまずいた手順：${step(practice.options[picked].mistakeStep!).text}）`}
-                </p>
+                {pickedRight ? (
+                  <motion.p
+                    initial={{ scale: 0.6, opacity: 0 }}
+                    animate={{ scale: 1, opacity: 1 }}
+                    transition={{ type: "spring", stiffness: 400, damping: 14 }}
+                    className="origin-left text-xl font-bold text-good"
+                  >
+                    正解！
+                  </motion.p>
+                ) : (
+                  <div className="space-y-1">
+                    <p className="text-[15px] font-semibold text-bad">不正解</p>
+                    <p className="text-sm leading-relaxed text-muted-foreground">
+                      正しい答えは <span className="font-semibold text-foreground">{practice.answer}</span>。まちがえたのは「{step(practice.options[picked].mistakeStep!).text}」の所です。
+                    </p>
+                  </div>
+                )}
                 {!pickedRight && (
                   <button
                     onClick={() => startLearn(Math.max(0, unit.steps.findIndex((s) => s.id === practice.options[picked].mistakeStep)))}
@@ -629,6 +664,32 @@ export function UnitFlow(props: {
 
         {stage === "result" && practice && judged && (
           <motion.section key="result" {...fade} className="space-y-6">
+            {/* 全部の手順を自分の言葉で説明できたら、紙吹雪とバッジ */}
+            <Confetti show={allSaid} />
+            {allSaid && (
+              <motion.div
+                initial={{ scale: 0.4, rotate: -12, opacity: 0 }}
+                animate={{ scale: 1, rotate: 0, opacity: 1 }}
+                transition={{ type: "spring", stiffness: 260, damping: 12, delay: 0.15 }}
+                className="relative overflow-hidden rounded-3xl bg-primary px-5 py-6 text-center text-primary-foreground"
+              >
+                <motion.div
+                  aria-hidden
+                  className="absolute inset-0 bg-[conic-gradient(from_0deg,transparent,rgba(255,255,255,0.18),transparent_30%)]"
+                  animate={{ rotate: 360 }}
+                  transition={{ duration: 6, repeat: Infinity, ease: "linear" }}
+                />
+                <motion.p
+                  className="relative text-4xl"
+                  animate={{ y: [0, -6, 0] }}
+                  transition={{ duration: 1.4, repeat: Infinity, ease: "easeInOut" }}
+                >
+                  🎓
+                </motion.p>
+                <p className="relative mt-2 text-lg font-bold">人に教えられるレベル！</p>
+                <p className="relative mt-1 text-sm opacity-85">「{unit.title}」の手順を全部、自分の言葉で説明できました。</p>
+              </motion.div>
+            )}
             <div>
               <h1 className="text-2xl font-bold tracking-tight">結果</h1>
               <p className="mt-2 text-sm leading-relaxed text-muted-foreground">

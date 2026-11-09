@@ -6,7 +6,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Logo } from "@/components/brand/Logo";
 import { ai } from "@/lib/api";
 import { MATH_COURSES, searchUnits, SUBJECTS, UNITS, unitById } from "@/lib/catalog";
-import { scoreSteps, type Level } from "@/lib/engine/mastery";
+import { stepStates, unitState } from "@/lib/engine/ladder";
 import { recommend } from "@/lib/engine/predict";
 import { useAccount } from "@/lib/cloud";
 import { useEvents, useSettings } from "@/lib/store";
@@ -15,7 +15,7 @@ import { cn } from "@/lib/utils";
 import { HomeTop } from "./components/HomeTop";
 import { Records } from "./components/Records";
 import { Scan } from "./components/Scan";
-import { fade, LevelTag, Meter, SectionTitle, stagger, SUBJECT_DOT } from "./components/ui";
+import { fade, Meter, SectionTitle, StageTag, stagger, SUBJECT_DOT } from "./components/ui";
 import { UnitFlow } from "./components/UnitFlow";
 
 type Tab = "home" | "scan" | "records";
@@ -27,14 +27,10 @@ const TABS = [
   { key: "records", label: "マイページ", icon: CircleUser },
 ] as const;
 
-// 単元の到達度と、いちばん低い手順の状態
-function unitSummary(unit: Unit, steps: ReturnType<typeof scoreSteps>, events: LearnEvent[]) {
+// 単元の段階（はしご）。まだ記録が無い単元は null
+function unitSummary(unit: Unit, states: ReturnType<typeof stepStates>, events: LearnEvent[]) {
   if (!events.some((e) => e.unitId === unit.id)) return null;
-  const scores = unit.steps.map((s) => steps.get(`${unit.id}/${s.id}`));
-  const rate = scores.reduce((a, s) => a + (s?.rate ?? 0.5), 0) / scores.length;
-  const order: Level[] = ["weak", "shaky", "untried", "solid"];
-  const worst = scores.map((s) => s?.level ?? "untried").sort((a, b) => order.indexOf(a) - order.indexOf(b))[0];
-  return { rate, level: worst };
+  return unitState(unit, states);
 }
 
 export default function Home() {
@@ -68,7 +64,7 @@ export default function Home() {
     });
   }, []);
 
-  const steps = useMemo(() => scoreSteps(events), [events]);
+  const states = useMemo(() => stepStates(events), [events]);
   const recs = useMemo(() => recommend(events), [events]);
   const found = useMemo(() => searchUnits(query), [query]);
   const tab: Tab = view.name === "unit" ? "home" : view.name;
@@ -178,7 +174,7 @@ export default function Home() {
                             className="divide-y divide-border overflow-hidden rounded-2xl border border-border bg-card"
                           >
                             {units.map((u) => {
-                              const sum = loaded ? unitSummary(u, steps, events) : null;
+                              const sum = loaded ? unitSummary(u, states, events) : null;
                               return (
                                 <motion.li key={u.id} variants={stagger.item}>
                                   <button
@@ -188,12 +184,15 @@ export default function Home() {
                                     <span className="flex-1">
                                       <span className="block text-[15px] font-medium">{u.title}</span>
                                       {sum && (
-                                        <span className="mt-2 block w-32">
-                                          <Meter value={sum.rate} level={sum.level} />
-                                        </span>
+                                        <>
+                                          {sum.reason && <span className="mt-0.5 block text-xs text-muted-foreground">{sum.reason}</span>}
+                                          <span className="mt-2 block w-32">
+                                            <Meter value={sum.progress} stage={sum.stage} />
+                                          </span>
+                                        </>
                                       )}
                                     </span>
-                                    {sum && <LevelTag level={sum.level} />}
+                                    {sum && <StageTag stage={sum.stage} />}
                                     <ChevronRight className="size-4 text-muted-foreground" />
                                   </button>
                                 </motion.li>

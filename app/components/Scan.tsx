@@ -45,7 +45,7 @@ function StepPicker(props: {
         onChange={(e) => props.onChange(props.unitId, e.target.value || null)}
         className={selectClass}
       >
-        <option value="">つまずいた手順</option>
+        <option value="">まちがえた手順</option>
         {unit?.steps.map((s) => (
           <option key={s.id} value={s.id}>
             {s.text}

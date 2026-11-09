@@ -80,11 +80,11 @@ describe("共通点の文章（AIを使わない）", () => {
       { unitTitle: "一次方程式", stepText: "係数で割る", skillName: "約分", count: 1 },
     ],
   };
-  it("単元をまたいで同じ力でつまずいていれば、合計してまとめる", () => {
-    expect(summarizeTrend(tally)).toBe("「符号」で計5回間違えています（二次方程式・一次方程式）。");
+  it("単元をまたいで同じ力でまちがえていれば、合計し、いちばん多い手順を例に添える", () => {
+    expect(summarizeTrend(tally)).toBe("二次方程式・一次方程式で、符号に関わる所を計5回まちがえています。いちばん多いのは「a, b, c を符号ごと読み取る」の所です。");
   });
-  it("1つの単元だけなら、その手順を言う", () => {
-    expect(summarizeTrend({ tally: [tally.tally[2]] })).toBe("「係数で割る」で1回間違えています。");
+  it("1つの単元だけなら、単元とその手順を言う", () => {
+    expect(summarizeTrend({ tally: [tally.tally[2]] })).toBe("一次方程式の「係数で割る」の所で1回まちがえています。");
   });
   it("記録が無ければそう言う", () => {
     expect(summarizeTrend({ tally: [] })).toBe("まだ記録がありません。");

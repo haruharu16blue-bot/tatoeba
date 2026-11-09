@@ -6,7 +6,7 @@ export type TrendInput = {
 
 export function summarizeTrend(req: TrendInput): string {
   if (req.tally.length === 0) return "まだ記録がありません。";
-  // 単元をまたいで合計し、いちばんつまずいている「力」を選ぶ（同じ回数なら記録の先頭に近いもの）
+  // 単元をまたいで合計し、いちばんまちがえている「力」を選ぶ（同じ回数なら記録の先頭に近いもの）
   const sums = new Map<string, number>();
   for (const t of req.tally) sums.set(t.skillName, (sums.get(t.skillName) ?? 0) + t.count);
   const topSkill = [...sums.entries()].reduce((a, b) => (b[1] > a[1] ? b : a))[0];
@@ -14,8 +14,9 @@ export function summarizeTrend(req: TrendInput): string {
   const same = req.tally.filter((t) => t.skillName === topSkill);
   const units = [...new Set(same.map((t) => t.unitTitle))];
   const total = same.reduce((a, t) => a + t.count, 0);
+  // 「力」の名前だけだと何のことかわかりにくいので、いちばん多い手順を例として必ず添える
   if (units.length > 1) {
-    return `「${top.skillName}」で計${total}回間違えています（${units.join("・")}）。`;
+    return `${units.join("・")}で、${top.skillName}に関わる所を計${total}回まちがえています。いちばん多いのは「${top.stepText}」の所です。`;
   }
-  return `「${top.stepText}」で${top.count}回間違えています。`;
+  return `${top.unitTitle}の「${top.stepText}」の所で${top.count}回まちがえています。`;
 }

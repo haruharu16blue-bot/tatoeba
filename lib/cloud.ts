@@ -69,7 +69,7 @@ const BATCH = 400; // Firestore の1回の書き込みは500件まで
 async function upload(db: Firestore, uid: string, events: LearnEvent[]) {
   for (let i = 0; i < events.length; i += BATCH) {
     const b = writeBatch(db);
-    for (const e of events.slice(i, i + BATCH)) b.set(doc(db, "users", uid, "events", e.id), e);
+    for (const e of events.slice(i, i + BATCH)) b.set(doc(db, "users", uid, "events", e.id), JSON.parse(JSON.stringify(e)));
     await b.commit();
   }
 }

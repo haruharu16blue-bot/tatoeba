@@ -39,3 +39,34 @@ describe("単元の検索", () => {
     expect(searchUnits("  ")).toEqual([]);
   });
 });
+
+describe("はしごの段階", () => {
+  const A = (at: number, stepId: string | null, tested = ["s1", "s2", "s3"]): LearnEvent =>
+    ({ id: `a${at}`, at, kind: "answer", unitId: "math-expand", source: "演習", stepId, tested }) as LearnEvent;
+  const X = (at: number, stepId: string, status: "said" | "vague" | "missing"): LearnEvent =>
+    ({ id: `x${at}${stepId}`, at, kind: "explain", unitId: "math-expand", stepId, status }) as LearnEvent;
+
+  it("まちがえ → 正解 → 説明 の順に段階が上がり、理由も言える", async () => {
+    const { stepStates, stepReason } = await import("@/lib/engine/ladder");
+    const k = "math-expand/s2";
+    expect(stepStates([A(1, "s2")]).get(k)?.stage).toBe("missed");
+    expect(stepReason(stepStates([A(1, "s2"), A(2, "s2")]).get(k)!)).toBe("2回まちがえ");
+    const solved = stepStates([A(1, "s2"), A(2, null), A(3, null)]).get(k)!;
+    expect(solved.stage).toBe("solving");
+    expect(stepReason(solved)).toBe("2問続けて正解・説明はまだ");
+    expect(stepStates([A(1, "s2"), A(2, null), X(3, "s2", "said")]).get(k)?.stage).toBe("explained");
+    // 説明できたあとでまちがえたら、まちがえ中に戻る
+    expect(stepStates([X(1, "s2", "said"), A(2, "s2")]).get(k)?.stage).toBe("missed");
+  });
+
+  it("単元の段階：1つでもまちがえ中ならそれを言い、全部説明できたら説明できる", async () => {
+    const { stepStates, unitState } = await import("@/lib/engine/ladder");
+    const { unitById } = await import("@/lib/catalog");
+    const u = unitById("math-expand")!;
+    const missed = unitState(u, stepStates([A(1, null), A(2, "s2")]));
+    expect(missed.stage).toBe("missed");
+    expect(missed.reason).toContain(u.steps[1].text);
+    const all = unitState(u, stepStates(u.steps.map((s, i) => X(i + 1, s.id, "said"))));
+    expect(all).toMatchObject({ stage: "explained", progress: 1 });
+  });
+});

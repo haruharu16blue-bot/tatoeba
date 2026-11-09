@@ -83,6 +83,10 @@ export type LearnEvent =
       stepId: string | null;
       // この問題で試された手順（正解したら、これらを「できた」と数える）
       tested: string[];
+      // 何をまちがえたかを見せるための中身（古い記録には無い）
+      problem?: string;
+      picked?: string;
+      correct?: string;
     }
   | {
       id: string;

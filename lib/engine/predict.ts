@@ -28,8 +28,22 @@ export function recommend(events: LearnEvent[], now = Date.now(), units: Unit[] 
     .sort((a, b) => a[1].rate - b[1].rate);
 
   const out = new Map<string, Recommendation>();
+  // その力でいちばん多くまちがえた「単元の手順」（理由の文で、抽象的な力の名前の代わりに使う）
+  const source = (skillId: string) => {
+    let best: { unit: Unit; text: string; mistakes: number } | null = null;
+    for (const u of units) {
+      for (const st of u.steps) {
+        if (st.skill !== skillId) continue;
+        const m = steps.get(`${u.id}/${st.id}`)?.mistakes ?? 0;
+        if (m > 0 && (!best || m > best.mistakes)) best = { unit: u, text: st.text, mistakes: m };
+      }
+    }
+    return best;
+  };
+
   for (const [skillId, sc] of weak) {
     const name = skillById(skillId)?.name ?? skillId;
+    const src = source(skillId);
     for (const u of units) {
       if (!u.ready) continue;
       const focus = u.steps.filter((s) => s.skill === skillId).map((s) => s.id);
@@ -40,7 +54,11 @@ export function recommend(events: LearnEvent[], now = Date.now(), units: Unit[] 
             unitId: u.id,
             kind: "review",
             skill: skillId,
-            reason: `「${name}」で${sc.mistakes}回間違えています。`,
+            reason: (() => {
+              const here = focus.map((id) => ({ id, m: steps.get(`${u.id}/${id}`)?.mistakes ?? 0 })).sort((a, b) => b.m - a.m)[0];
+              const st = u.steps.find((x) => x.id === here.id)!;
+              return here.m > 0 ? `「${st.text}」で${here.m}回まちがえています。` : `ほかの単元で${name}をまちがえています。この単元の「${st.text}」も同じ力です。`;
+            })(),
             focusSteps: focus.filter((id) => (steps.get(`${u.id}/${id}`)?.level ?? "untried") !== "solid"),
             priority: weakness(sc),
           }
@@ -48,7 +66,9 @@ export function recommend(events: LearnEvent[], now = Date.now(), units: Unit[] 
             unitId: u.id,
             kind: "ahead",
             skill: skillId,
-            reason: `「${name}」を使う単元です（未着手）。`,
+            reason: src
+              ? `${src.unit.title}でまちがえた「${src.text}」と同じ力を使う、まだやっていない単元です。`
+              : `${name}を使う、まだやっていない単元です。`,
             focusSteps: focus,
             // まだ解いていない単元は、苦手になる前に手を打てるので少し優先
             priority: weakness(sc) * 1.2,

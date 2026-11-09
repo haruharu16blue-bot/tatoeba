@@ -1,6 +1,6 @@
 "use client";
 
-// マイページ：ログイン（記録のクラウド保存）と、記録（間違いの共通点・次に練習するとよい単元）
+// マイページ：ログイン（記録のクラウド保存）と、記録（いちばん多いまちがい・最近まちがえた問題・単元ごとの段階・次に練習するとよい単元）
 
 import { ChevronRight } from "lucide-react";
 import { useMemo, useRef, useState } from "react";
@@ -16,16 +16,17 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { stepOf, unitById } from "@/lib/catalog";
-import { scoreSkills } from "@/lib/engine/mastery";
 import { recommend } from "@/lib/engine/predict";
 import { tallyMistakes } from "@/lib/engine/tally";
 import { summarizeTrend } from "@/lib/trend";
-import { SKILLS, skillById } from "@/lib/skills";
+import { skillById } from "@/lib/skills";
+import { ago } from "@/lib/engine/activity";
+import { recentMistakes, stepStates, unitState } from "@/lib/engine/ladder";
 import { exportData, importData } from "@/lib/store";
 import type { LearnEvent } from "@/lib/types";
 import type { AccountState } from "@/lib/cloud";
 import { AccountCard } from "./AccountCard";
-import { Button, Card, LevelTag, Meter, Note, SectionTitle } from "./ui";
+import { Button, Card, Meter, Note, SectionTitle, StageTag } from "./ui";
 
 export function Records(props: {
   events: LearnEvent[];
@@ -46,10 +47,21 @@ export function Records(props: {
       }),
     [events],
   );
-  const skills = useMemo(() => scoreSkills(events), [events]);
   const recs = useMemo(() => recommend(events).slice(0, 3), [events]);
-  const mistakes = tally.reduce((a, t) => a + t.count, 0);
-  const units = new Set(events.map((e) => e.unitId)).size;
+  const states = useMemo(() => stepStates(events), [events]);
+  // 学んだ単元ごとの段階（はしご）
+  const unitRows = useMemo(
+    () =>
+      [...new Set(events.map((e) => e.unitId))].flatMap((id) => {
+        const u = unitById(id);
+        return u ? [{ unit: u, st: unitState(u, states) }] : [];
+      }),
+    [events, states],
+  );
+  const answers = events.filter((e) => e.kind === "answer");
+  const wrongCount = answers.filter((e) => e.stepId !== null).length;
+  const explainedUnits = unitRows.filter((r) => r.st.stage === "explained").length;
+  const mistakesList = useMemo(() => recentMistakes(events, 5), [events]);
   // 解説で意味を見た言葉（多い順）。何度も見る言葉は、まだ身についていない言葉
   const terms = useMemo(() => {
     const n = new Map<string, number>();
@@ -91,9 +103,6 @@ export function Records(props: {
     }
   };
 
-  const scored = SKILLS.map((s) => ({ skill: s, score: skills.get(s.id) }))
-    .filter((x) => x.score)
-    .sort((a, b) => a.score!.rate - b.score!.rate);
 
   return (
     <section className="space-y-10">
@@ -104,9 +113,9 @@ export function Records(props: {
         </div>
         <dl className="mt-5 grid grid-cols-3 divide-x divide-border rounded-2xl border border-border bg-card py-4 text-center">
           {[
-            { label: "記録", value: events.length },
-            { label: "つまずき", value: mistakes },
-            { label: "単元", value: units },
+            { label: "解いた問題", value: answers.length },
+            { label: "まちがえた", value: wrongCount },
+            { label: "説明できた単元", value: explainedUnits },
           ].map((x) => (
             <div key={x.label}>
               <dd className="text-2xl font-bold tabular-nums">{x.value}</dd>
@@ -122,7 +131,7 @@ export function Records(props: {
         <>
           {tally.length > 0 && (
             <Note>
-              <p className="text-xs font-semibold text-primary">共通点</p>
+              <p className="text-xs font-semibold text-primary">いちばん多いまちがい</p>
               <p className="mt-2 text-[15px] leading-relaxed">{summary}</p>
             </Note>
           )}
@@ -165,18 +174,65 @@ export function Records(props: {
             </div>
           )}
 
-          {scored.length > 0 && (
+          {mistakesList.length > 0 && (
             <div>
-              <SectionTitle note="単元をまたいで合計">力ごとの状態</SectionTitle>
-              <Card>
-                <ul className="space-y-4">
-                  {scored.map(({ skill, score }) => (
-                    <li key={skill.id}>
-                      <div className="mb-2 flex items-center justify-between gap-3 text-sm">
-                        <span>{skill.name}</span>
-                        <LevelTag level={score!.level} />
-                      </div>
-                      <Meter value={score!.rate} level={score!.level} />
+              <SectionTitle note="新しい順に5つ">最近まちがえた問題</SectionTitle>
+              <ul className="space-y-2">
+                {mistakesList.map((e) => {
+                  const u = unitById(e.unitId);
+                  const st = u && e.stepId ? stepOf(u, e.stepId) : undefined;
+                  if (!u || !st) return null;
+                  return (
+                    <li key={e.id}>
+                      <Card className="space-y-2.5">
+                        <p className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
+                          <span>{u.title}</span>
+                          <span>{ago(e.at)}・{e.source}</span>
+                        </p>
+                        {e.problem && <p className="whitespace-pre-wrap text-[15px] font-medium leading-relaxed">{e.problem}</p>}
+                        {e.picked && e.correct && (
+                          <div className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
+                            <span className="text-muted-foreground">選んだ答え</span>
+                            <span className="text-bad line-through decoration-bad/40">{e.picked}</span>
+                            <span className="text-muted-foreground">正しい答え</span>
+                            <span className="font-semibold text-good">{e.correct}</span>
+                          </div>
+                        )}
+                        <p className="text-sm leading-relaxed">
+                          まちがえた所：<span className="font-medium">「{st.text}」</span>
+                        </p>
+                        <button
+                          onClick={() => onStart(u.id, [st.id])}
+                          className="flex w-full items-center justify-between rounded-xl bg-accent px-3.5 py-2.5 text-left text-sm font-medium text-primary"
+                        >
+                          この手順の問題をもう一度
+                          <ChevronRight className="size-4" />
+                        </button>
+                      </Card>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          )}
+
+          {unitRows.length > 0 && (
+            <div>
+              <SectionTitle note="まだ → まちがえ中 → 解ける → 説明できる">単元ごとの段階</SectionTitle>
+              <Card className="p-0">
+                <ul className="divide-y divide-border">
+                  {unitRows.map(({ unit: u, st }) => (
+                    <li key={u.id}>
+                      <button onClick={() => onStart(u.id, st.missedStep ? [st.missedStep] : [])} className="flex w-full items-center gap-3 px-5 py-3.5 text-left hover:bg-muted/60">
+                        <span className="min-w-0 flex-1">
+                          <span className="block text-[15px] font-medium">{u.title}</span>
+                          {st.reason && <span className="mt-0.5 block text-xs text-muted-foreground">{st.reason}</span>}
+                          <span className="mt-2 block w-32">
+                            <Meter value={st.progress} stage={st.stage} />
+                          </span>
+                        </span>
+                        <StageTag stage={st.stage} />
+                      </button>
                     </li>
                   ))}
                 </ul>

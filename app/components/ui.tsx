@@ -5,8 +5,7 @@
 import { motion } from "motion/react";
 import { LogoMark } from "@/components/brand/Logo";
 import { Button as ShadButton } from "@/components/ui/button";
-import type { Level } from "@/lib/engine/mastery";
-import { LEVEL_LABEL } from "@/lib/engine/mastery";
+import { STAGE_LABEL, type Stage } from "@/lib/engine/ladder";
 import type { StepStatus, SubjectId } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -17,11 +16,12 @@ const STATUS_STYLE: Record<StepStatus, string> = {
   vague: "bg-marker/40 text-ink",
   missing: "bg-muted text-muted-foreground",
 };
-const LEVEL_STYLE: Record<Level, { tag: string; bar: string }> = {
+// はしごの段階の色：まちがえ中は赤、解けるは青、説明できるは緑
+const STAGE_STYLE: Record<Stage, { tag: string; bar: string }> = {
   untried: { tag: "bg-muted text-muted-foreground", bar: "bg-input" },
-  weak: { tag: "bg-bad/10 text-bad", bar: "bg-bad/70" },
-  shaky: { tag: "bg-marker/40 text-ink", bar: "bg-marker" },
-  solid: { tag: "bg-good/10 text-good", bar: "bg-good" },
+  missed: { tag: "bg-bad/10 text-bad", bar: "bg-bad/70" },
+  solving: { tag: "bg-accent text-primary", bar: "bg-primary/70" },
+  explained: { tag: "bg-good/10 text-good", bar: "bg-good" },
 };
 
 export const SUBJECT_DOT: Record<SubjectId, string> = {
@@ -34,20 +34,31 @@ export const SUBJECT_DOT: Record<SubjectId, string> = {
 
 const tagClass = "inline-flex shrink-0 items-center rounded-full px-2 py-0.5 text-xs font-medium";
 
+// 状態が変わるたびに、ぽんと出る（「言えた」になった瞬間がわかるように）
 export function StatusTag({ status }: { status: StepStatus }) {
-  return <span className={cn(tagClass, STATUS_STYLE[status])}>{STATUS_LABEL[status]}</span>;
+  return (
+    <motion.span
+      key={status}
+      initial={{ scale: 0.5, opacity: 0 }}
+      animate={{ scale: 1, opacity: 1 }}
+      transition={{ type: "spring", stiffness: 500, damping: 18 }}
+      className={cn(tagClass, STATUS_STYLE[status])}
+    >
+      {STATUS_LABEL[status]}
+    </motion.span>
+  );
 }
 
-export function LevelTag({ level }: { level: Level }) {
-  return <span className={cn(tagClass, LEVEL_STYLE[level].tag)}>{LEVEL_LABEL[level]}</span>;
+export function StageTag({ stage }: { stage: Stage }) {
+  return <span className={cn(tagClass, "shrink-0", STAGE_STYLE[stage].tag)}>{STAGE_LABEL[stage]}</span>;
 }
 
 // 進み具合の細い棒。左から伸びる
-export function Meter({ value, level }: { value: number; level: Level }) {
+export function Meter({ value, stage }: { value: number; stage: Stage }) {
   return (
     <div className="h-1 w-full overflow-hidden rounded-full bg-muted">
       <motion.div
-        className={cn("h-full rounded-full", LEVEL_STYLE[level].bar)}
+        className={cn("h-full rounded-full", STAGE_STYLE[stage].bar)}
         initial={{ width: 0 }}
         animate={{ width: `${Math.round(value * 100)}%` }}
         transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
