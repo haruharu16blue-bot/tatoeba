@@ -5,15 +5,17 @@
 // 読み取りが使えないときは、手で選んで記録できる。
 
 import { Camera } from "lucide-react";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import { ai } from "@/lib/api";
 import { UNITS, unitById } from "@/lib/catalog";
 import type { ScanResponse } from "@/lib/contracts";
 import type { Settings } from "@/lib/store";
-import type { NewLearnEvent } from "@/lib/types";
+import { pastTestNames, testTitle } from "@/lib/testInfo";
+import type { LearnEvent, NewLearnEvent } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { cropToJpeg, Cropper } from "./Cropper";
+import { draftToTest, emptyTestDraft, type TestDraft, TestForm } from "./TestForm";
 import { Button, Card, Note, SectionTitle, Typing } from "./ui";
 
 type Item = ScanResponse["items"][number] & { keep: boolean };
@@ -59,6 +61,7 @@ function StepPicker(props: {
 export function Scan(props: {
   settings: Settings;
   aiReady: boolean | null;
+  events: LearnEvent[];
   onSettings: (patch: Partial<Settings>) => void;
   onEvent: (e: NewLearnEvent | NewLearnEvent[]) => void;
 }) {
@@ -69,6 +72,9 @@ export function Scan(props: {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [manual, setManual] = useState<{ unitId: string | null; stepId: string | null }>({ unitId: null, stepId: null });
+  // どのテストの答案か（任意）。この画面で記録するまちがい全部に付ける
+  const [testDraft, setTestDraft] = useState<TestDraft>(emptyTestDraft);
+  const pastNames = useMemo(() => pastTestNames(props.events), [props.events]);
 
   // チェックマークの意味は先生によって違う。最初に本人に聞く
   if (!settings.checkMeans) {
@@ -91,13 +97,17 @@ export function Scan(props: {
     );
   }
 
-  const record = (unitId: string, stepId: string): NewLearnEvent => ({
+  const test = draftToTest(testDraft);
+  const record = (unitId: string, stepId: string, problem?: string): NewLearnEvent => ({
     kind: "answer",
     unitId,
     source: "撮影",
     stepId,
     tested: [stepId],
+    ...(problem ? { problem: problem.slice(0, 300) } : {}),
+    ...(test ? { test } : {}),
   });
+  const savedTo = test ? `（${testTitle(test)}）` : "";
 
   const pick = (file: File | undefined) => {
     if (!file) return;
@@ -130,15 +140,15 @@ export function Scan(props: {
 
   const save = () => {
     const keep = (items ?? []).filter((x) => x.keep && x.unitId && x.stepId);
-    onEvent(keep.map((x) => record(x.unitId!, x.stepId!)));
-    toast(`${keep.length}件を記録しました`);
+    onEvent(keep.map((x) => record(x.unitId!, x.stepId!, x.problem)));
+    toast(`${keep.length}件を記録しました${savedTo}`);
     setItems(null);
   };
 
   const saveManual = () => {
     if (!manual.unitId || !manual.stepId) return;
     onEvent(record(manual.unitId, manual.stepId));
-    toast("記録しました");
+    toast(`記録しました${savedTo}`);
     setManual({ unitId: manual.unitId, stepId: null });
   };
 
@@ -154,6 +164,7 @@ export function Scan(props: {
       </div>
 
       <div className="space-y-3">
+        <TestForm value={testDraft} onChange={setTestDraft} pastNames={pastNames} />
         {!off && !settings.photoConsent ? (
           <Note className="space-y-3">
             <p className="text-sm font-semibold">写真を使う前に</p>

@@ -17,12 +17,13 @@ import {
 } from "@/components/ui/alert-dialog";
 import { stepOf, unitById } from "@/lib/catalog";
 import { recommend } from "@/lib/engine/predict";
-import { tallyMistakes } from "@/lib/engine/tally";
+import { RECENT_DAYS, recentEvents, tallyMistakes } from "@/lib/engine/tally";
 import { summarizeTrend } from "@/lib/trend";
 import { skillById } from "@/lib/skills";
 import { ago } from "@/lib/engine/activity";
 import { recentMistakes, stepStates, unitState } from "@/lib/engine/ladder";
 import { exportData, importData } from "@/lib/store";
+import { groupByTest, testDate, testTitle } from "@/lib/testInfo";
 import type { LearnEvent } from "@/lib/types";
 import type { AccountState } from "@/lib/cloud";
 import { AccountCard } from "./AccountCard";
@@ -38,14 +39,16 @@ export function Records(props: {
   const fileRef = useRef<HTMLInputElement>(null);
   const [confirming, setConfirming] = useState(false);
 
+  // 「いちばん多いまちがい」は直近30日の記録から数える
+  const [now] = useState(() => Date.now());
   const tally = useMemo(
     () =>
-      tallyMistakes(events).flatMap((t) => {
+      tallyMistakes(recentEvents(events, now)).flatMap((t) => {
         const unit = unitById(t.unitId);
         const step = unit && stepOf(unit, t.stepId);
         return unit && step ? [{ ...t, unit, step }] : [];
       }),
-    [events],
+    [events, now],
   );
   const recs = useMemo(() => recommend(events).slice(0, 3), [events]);
   const states = useMemo(() => stepStates(events), [events]);
@@ -64,6 +67,8 @@ export function Records(props: {
     (r) => r.st.stage === "explained",
   ).length;
   const mistakesList = useMemo(() => recentMistakes(events, 5), [events]);
+  // 答案に書いた「どのテストか」でまとめたまちがい
+  const tests = useMemo(() => groupByTest(events).slice(0, 6), [events]);
   // 解説で意味を見た言葉（多い順）。何度も見る言葉は、まだ身についていない言葉
   const terms = useMemo(() => {
     const n = new Map<string, number>();
@@ -137,8 +142,9 @@ export function Records(props: {
         <>
           {tally.length > 0 && (
             <Note>
-              <p className="text-xs font-semibold text-primary">
+              <p className="flex items-baseline justify-between gap-2 text-xs font-semibold text-primary">
                 いちばん多いまちがい
+                <span className="font-normal text-muted-foreground">直近{RECENT_DAYS}日</span>
               </p>
               <p className="mt-2 text-[15px] leading-relaxed">{summary}</p>
             </Note>
@@ -191,6 +197,59 @@ export function Records(props: {
             </div>
           )}
 
+          {tests.length > 0 && (
+            <div>
+              <SectionTitle note="答案に書いたテストごと">テストごとのまちがい</SectionTitle>
+              <ul className="space-y-2">
+                {tests.map((g) => (
+                  <li key={g.key}>
+                    <Card className="space-y-3">
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="min-w-0">
+                          <p className="text-[15px] font-semibold">{testTitle(g.test)}</p>
+                          <p className="mt-0.5 text-xs text-muted-foreground">
+                            {testDate(g.test.date)}・まちがい{g.mistakes.length}問
+                          </p>
+                        </div>
+                        {g.test.score !== undefined && (
+                          <span className="shrink-0 text-xl font-bold tabular-nums">
+                            {g.test.score}
+                            <span className="ml-0.5 text-xs font-normal text-muted-foreground">点</span>
+                          </span>
+                        )}
+                      </div>
+                      {g.units.length > 0 && (
+                        <ul className="space-y-1.5">
+                          {g.units.map(({ unitId, stepIds }) => {
+                            const u = unitById(unitId);
+                            if (!u) return null;
+                            const steps = stepIds.flatMap((id) => stepOf(u, id) ?? []);
+                            return (
+                              <li key={unitId}>
+                                <button
+                                  onClick={() => onStart(u.id, stepIds)}
+                                  className="flex w-full items-center gap-3 rounded-xl bg-accent px-3.5 py-2.5 text-left hover:bg-accent/70"
+                                >
+                                  <span className="min-w-0 flex-1">
+                                    <span className="block text-sm font-medium text-primary">{u.title}をやり直す</span>
+                                    <span className="mt-0.5 block text-xs leading-relaxed text-muted-foreground">
+                                      {steps.map((st) => `「${st.text}」`).join("・")}
+                                    </span>
+                                  </span>
+                                  <ChevronRight className="size-4 shrink-0 text-primary" />
+                                </button>
+                              </li>
+                            );
+                          })}
+                        </ul>
+                      )}
+                    </Card>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+
           {mistakesList.length > 0 && (
             <div>
               <SectionTitle note="新しい順に5つ">
@@ -207,7 +266,7 @@ export function Records(props: {
                         <p className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
                           <span>{u.title}</span>
                           <span>
-                            {ago(e.at)}・{e.source}
+                            {ago(e.at)}・{e.test ? testTitle(e.test) : e.source}
                           </span>
                         </p>
                         {e.problem && (

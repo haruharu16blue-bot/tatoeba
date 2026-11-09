@@ -16,7 +16,9 @@ export function summarizeTrend(req: TrendInput): string {
   const total = same.reduce((a, t) => a + t.count, 0);
   // 「力」の名前だけだと何のことかわかりにくいので、いちばん多い手順を例として必ず添える
   if (units.length > 1) {
-    return `${units.join("・")}で、${top.skillName}に関わる所を計${total}回まちがえています。いちばん多いのは「${top.stepText}」の所です。`;
+    // 単元が多いと読みにくいので、3つまでにして「など」をつける
+    const names = units.length > 3 ? `${units.slice(0, 3).join("・")}など${units.length}単元` : units.join("・");
+    return `${names}で、${top.skillName}に関わる所を計${total}回まちがえています。いちばん多いのは「${top.stepText}」の所です。`;
   }
   return `${top.unitTitle}の「${top.stepText}」の所で${top.count}回まちがえています。`;
 }

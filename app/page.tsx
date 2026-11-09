@@ -372,6 +372,7 @@ export default function Home() {
               <Scan
                 settings={settings}
                 aiReady={scanReady}
+                events={events}
                 onSettings={update}
                 onEvent={add}
               />

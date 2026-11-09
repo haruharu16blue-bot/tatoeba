@@ -6,6 +6,7 @@
 
 import { useCallback, useSyncExternalStore } from "react";
 import { z } from "zod";
+import { TEST_KINDS } from "@/lib/testInfo";
 import type { LearnEvent, MistakeRecord, NewLearnEvent } from "@/lib/types";
 
 const KEY = "tatoeba.events.v2";
@@ -33,6 +34,14 @@ const EventSchema = z.discriminatedUnion("kind", [
     problem: z.string().max(300).optional(),
     picked: z.string().max(300).optional(),
     correct: z.string().max(300).optional(),
+    test: z
+      .object({
+        kind: z.enum(TEST_KINDS),
+        name: z.string().max(40),
+        date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+        score: z.number().min(0).max(1000).optional(),
+      })
+      .optional(),
   }),
   z.object({
     id: z.string(),

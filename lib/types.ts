@@ -71,6 +71,15 @@ export type Source = "診断" | "演習" | "対話" | "撮影";
 
 export type StepStatus = "said" | "vague" | "missing";
 
+// 答案がどのテストのものか（本人が書く。全部任意）
+export type TestKind = "中間" | "期末" | "小テスト" | "模試" | "宿題" | "その他";
+export type TestInfo = {
+  kind: TestKind;
+  name: string; // 例：1学期中間。空なら種類だけ
+  date: string; // YYYY-MM-DD（テストを受けた日）
+  score?: number; // 点数（書きたい人だけ）
+};
+
 // 記録は「出来事」の列として残す。数える・予測するのはすべてここから計算する
 export type LearnEvent =
   | {
@@ -87,6 +96,8 @@ export type LearnEvent =
       problem?: string;
       picked?: string;
       correct?: string;
+      // 答案から記録したとき、どのテストか（本人が書いたときだけ）
+      test?: TestInfo;
     }
   | {
       id: string;

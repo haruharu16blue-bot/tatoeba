@@ -20,6 +20,13 @@ export function tallyMistakes(events: LearnEvent[]): Tally[] {
   return [...map.values()].sort((a, b) => b.count - a.count);
 }
 
+// 直近 days 日の記録だけにする（前にまちがえて、もう解けている所を数え続けないため）
+export const RECENT_DAYS = 30;
+export function recentEvents<E extends { at: number }>(events: E[], now: number, days = RECENT_DAYS): E[] {
+  const from = now - days * 86400000;
+  return events.filter((e) => e.at >= from);
+}
+
 // 診断問題1問で試される手順（選択肢に出てくる、ミスの手順の集合）
 export const testedSteps = (options: { mistakeStep: string | null }[]) => [
   ...new Set(options.map((o) => o.mistakeStep).filter((s): s is string => s !== null)),

@@ -8,10 +8,20 @@ service cloud.firestore {
       function isOwner() {
         return request.auth != null && request.auth.uid == uid;
       }
+      // 答案に付けた「どのテストか」（lib/testInfo.ts）
+      function validTest(t) {
+        return t is map
+          && t.keys().hasOnly(['kind', 'name', 'date', 'score'])
+          && t.kind in ['中間', '期末', '小テスト', '模試', '宿題', 'その他']
+          && t.name is string && t.name.size() <= 40
+          && t.date is string && t.date.matches('[0-9]{4}-[0-9]{2}-[0-9]{2}')
+          && (!('score' in t) || (t.score is number && t.score >= 0 && t.score <= 1000));
+      }
       function validEvent() {
         let d = request.resource.data;
-        return d.keys().hasOnly(['id', 'at', 'kind', 'unitId', 'source', 'stepId', 'tested', 'status', 'term', 'problem', 'picked', 'correct'])
+        return d.keys().hasOnly(['id', 'at', 'kind', 'unitId', 'source', 'stepId', 'tested', 'status', 'term', 'problem', 'picked', 'correct', 'test'])
           && d.id == eventId
+          && (!('test' in d) || validTest(d.test))
           && d.at is number
           && d.kind in ['answer', 'explain', 'term']
           && d.unitId is string && d.unitId.size() <= 64;
