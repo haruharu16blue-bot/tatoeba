@@ -7,6 +7,8 @@ import { normalize } from "@/lib/guard";
 import type { StepStatus, Unit } from "@/lib/types";
 
 export function offlineExplain(unit: Unit, req: ExplainRequest): ExplainResponse {
+  // 説明の見本はAIでしか作らない。空なら画面が用意済みの見本に切り替える
+  if (req.mode === "sample") return { sections: [] };
   // はじめて学ぶ：手順そのものを見せる（考えるための問いは画面側で出す）
   if (req.mode === "intro") return { sections: unit.steps.map((s) => ({ stepId: s.id, text: `${s.text}。` })) };
   return {

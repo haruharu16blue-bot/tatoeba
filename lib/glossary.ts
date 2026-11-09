@@ -11,6 +11,16 @@ export const GLOSSARY_REVIEWED = false;
 
 export const GLOSSARY: Term[] = [
   // ── 式の基本
+  { term: "項", meaning: "式の中で、+ や − で区切られた1つ1つのかたまり。", example: "x² + 3x − 4 の項は x²、3x、−4 の3つ" },
+  { term: "方程式", meaning: "文字に特定の値を入れたときだけ成り立つ等式。成り立たせる値をその方程式の解という。", example: "2x + 1 = 7 は x = 3 のとき成り立つ" },
+  { term: "等式", meaning: "等号 = で2つの式が等しいことを表した式。" },
+  { term: "累乗", meaning: "同じ数や文字を何回かかけたもの。", example: "2³ = 2×2×2 = 8" },
+  { term: "自然数", meaning: "1, 2, 3, … と続く正の整数。" },
+  { term: "整数", meaning: "…, −2, −1, 0, 1, 2, … のように、小数や分数の部分がない数。" },
+  { term: "実数", meaning: "有理数と無理数をあわせた数。数直線上の点で表せる数。" },
+  { term: "座標", meaning: "平面上の点の位置を (x, y) の2つの数で表したもの。", example: "原点から右に2、上に3の点は (2, 3)" },
+  { term: "原点", meaning: "x 軸と y 軸が交わる点 (0, 0)。" },
+  { term: "比例", meaning: "y = ax のように、x が2倍・3倍になると y も2倍・3倍になる関係。" },
   { term: "単項式", meaning: "数や文字のかけ算だけでできた式。", example: "3x²、−5ab、7" },
   { term: "多項式", meaning: "単項式を + や − でつないだ式。", example: "x² + 3x − 4" },
   { term: "同類項", meaning: "文字の部分（文字の種類と次数）が同じ項。係数をたしひきして1つにまとめられる。", example: "5x と −3x は同類項で、まとめると 2x" },

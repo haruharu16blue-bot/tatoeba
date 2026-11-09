@@ -77,7 +77,7 @@ export default function Home() {
             <Logo height={26} />
             <span className="hidden text-xs text-muted-foreground sm:inline">答えずに、聞き返すAI</span>
           </button>
-          {aiReady === false && (
+          {aiReady === false && view.name !== "unit" && (
             <span className="ml-auto text-xs text-muted-foreground">{offlineFallback ? "AI未接続（簡易モード）" : "AI未接続"}</span>
           )}
         </div>

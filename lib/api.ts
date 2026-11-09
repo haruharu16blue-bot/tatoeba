@@ -6,6 +6,8 @@ import type {
   DialogueResponse,
   ExplainRequest,
   ExplainResponse,
+  AskRequest,
+  AskResponse,
   ScanRequest,
   ScanResponse,
 } from "@/lib/contracts";
@@ -42,5 +44,6 @@ export const ai = {
   },
   explain: (req: ExplainRequest) => post<ExplainRequest, ExplainResponse>("/api/explain", req),
   dialogue: (req: DialogueRequest) => post<DialogueRequest, DialogueResponse>("/api/dialogue", req),
+  ask: (req: AskRequest) => post<AskRequest, AskResponse>("/api/ask", req),
   scan: (req: ScanRequest) => post<ScanRequest, ScanResponse>("/api/scan", req),
 };

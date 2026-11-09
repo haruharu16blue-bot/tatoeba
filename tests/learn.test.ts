@@ -28,3 +28,11 @@ describe("手順の名前の言いかえ", () => {
     expect(labelSteps(unit, "s1 の4つの積と、s2 の式（s10 や xs1 はそのまま）")).toBe("手順1 の4つの積と、手順2 の式（s10 や xs1 はそのまま）");
   });
 });
+
+describe("説明の見本", () => {
+  it("mode sample を受け付け、AIなしの簡易版は空を返す（画面が用意済みの見本に切り替える）", () => {
+    const unit = unitById("math-factorize")!;
+    expect(ExplainRequest.safeParse({ unitId: unit.id, weakSteps: [], mode: "sample" }).success).toBe(true);
+    expect(offlineExplain(unit, { unitId: unit.id, weakSteps: [], mode: "sample" }).sections).toEqual([]);
+  });
+});

@@ -39,9 +39,39 @@ export const INTRO_SYSTEM =
   TERM_RULE +
   "前置き・まとめ・励ましの言葉は書かず、教科書のように淡々と書きます。";
 
+// 説明を書くときの見本：生徒が友達に説明するときの書き方を、その単元の例題で見せる
+export const SAMPLE_SYSTEM =
+  "あなたは高校生向け学習アプリ「タトエバ」です。生徒はこれから、解き方を友達に教えるつもりで文章で説明します。" +
+  "何をどう書けばいいか分かるように、与えられた例題で「生徒が書く説明の見本」を1つ書きます。" +
+  "高校生がノートに書くような短い文（「〜する。」「〜だから〜。」の形。「だよ」「ね」などの話し言葉は使わない）で、" +
+  "「まず」「次に」「最後に」でつなぎ、手順リストの順に書きます。全体で150字以内。" +
+  "何をするかに加えて、1か所だけ「なぜそうするか」か「気をつけること」を入れます。最後に例題の答えを書きます。" +
+  "数式は x² や √ などの記号で書き、LaTeXは使いません。前置きやまとめは書きません。";
+
+const SampleSchema = z.object({ text: z.string() });
+
+async function runSample(unit: NonNullable<ReturnType<typeof unitById>>, userId: string): Promise<ExplainResponse> {
+  if (!unit.example || !isAvailable("explain")) throw new HttpError(501, "");
+  const key = `${unit.id}:sample`;
+  const hit = cache.get(key);
+  if (hit) return hit;
+  const out = await runAI({
+    fn: "explain",
+    userId,
+    system: SAMPLE_SYSTEM,
+    user: `単元：${unit.title}\n例題：${unit.example}\n\n手順リスト：\n${unit.steps.map((s, i) => `${i + 1}. ${s.text}`).join("\n")}`,
+    schema: SampleSchema,
+    mock: () => ({ text: "" }),
+  });
+  const res: ExplainResponse = { sections: [{ stepId: "sample", text: labelSteps(unit, out.text) }] };
+  cache.set(key, res);
+  return res;
+}
+
 export async function runExplain(req: ExplainRequest, ctx: { userId: string }): Promise<ExplainResponse> {
   const unit = unitById(req.unitId);
   if (!unit?.ready) throw new HttpError(400, "単元が見つかりません");
+  if (req.mode === "sample") return runSample(unit, ctx.userId);
   const intro = req.mode === "intro";
   const weak = intro ? [] : [...new Set(req.weakSteps)].filter((id) => unit.steps.some((s) => s.id === id)).sort();
 

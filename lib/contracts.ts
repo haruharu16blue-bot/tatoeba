@@ -10,10 +10,11 @@ const Status = z.enum(["said", "vague", "missing"]);
 
 // POST /api/explain  手順リストの順に解説する
 // mode "review"（たしかめる）：苦手な手順を厚めに / "intro"（はじめて学ぶ）：例題を全手順ていねいに
+// "sample"：説明を書くときの見本（生徒が友達に説明する口調。例題で）。sections に1つだけ返す
 export const ExplainRequest = z.object({
   unitId: id,
   weakSteps: z.array(id).max(20),
-  mode: z.enum(["review", "intro"]).optional(),
+  mode: z.enum(["review", "intro", "sample"]).optional(),
 });
 export type ExplainRequest = z.infer<typeof ExplainRequest>;
 export type ExplainResponse = {
@@ -55,6 +56,20 @@ export type ScanResponse = {
     stepId: string | null;
   }[];
 };
+
+// POST /api/ask  いつでも質問できるAI。言葉や考え方には答えるが、いま解いている問題の答えは言わない
+export const AskRequest = z.object({
+  unitId: id,
+  question: text(300).min(1),
+  // 画面にいま出ている内容（例題・手順・解説など）。何について聞いているかをAIが分かるように
+  screen: text(3000),
+  // いま解いている問題とその答え。答えはAIに渡さず、答え漏れの検査だけに使う
+  problem: text(1000).optional(),
+  answer: text(300).optional(),
+  history: z.array(z.object({ q: text(300), a: text(1000) })).max(6),
+});
+export type AskRequest = z.infer<typeof AskRequest>;
+export type AskResponse = { answer: string; blocked: boolean };
 
 // APIが使えないときに返す印
 export type NotImplemented = { notImplemented: true };

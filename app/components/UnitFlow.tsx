@@ -21,6 +21,8 @@ import { randomSeed, seeded } from "@/lib/rng";
 import { skillById } from "@/lib/skills";
 import type { LearnEvent, NewLearnEvent, Practice, StepStatus, Unit } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import { AskAI, type AskContext } from "./AskAI";
+import { ExplainHelp } from "./ExplainHelp";
 import { Glossed } from "./Glossed";
 import { BackLink, Bubble, Button, Card, fade, LevelTag, Note, stagger, StatusTag, Typing } from "./ui";
 
@@ -231,9 +233,29 @@ export function UnitFlow(props: {
     ? UNITS.filter((u) => u.id !== unit.id && u.ready && u.steps.some((s) => s.skill === topSkill.id)).map((u) => u.title)
     : [];
 
+  // 質問AIに渡す「いま画面に出ている内容」。解いている途中の問題は、答えを漏らさない検査に使う
+  const stepsText = unit.steps.map((s, i) => `手順${i + 1} ${s.text}`).join("\n");
+  const askContext: AskContext =
+    stage === "diagnose"
+      ? {
+          screen: diagnostic[qIndex].prompt,
+          problem: diagnostic[qIndex].prompt,
+          answer: diagnostic[qIndex].options.find((o) => o.mistakeStep === null)?.label,
+        }
+      : (stage === "practice" || stage === "dialogue") && practice
+        ? { screen: `${practice.display}\n${stepsText}`, problem: practice.display, answer: practice.answer }
+        : stage === "learn" && lessonStep
+          ? {
+              screen: `例題：${unit.example}\n手順${learnIndex + 1} ${step(lessonStep.stepId).text}\n${lessonStep.text}\n${step(lessonStep.stepId).fallbackQuestion}`,
+            }
+          : stage === "explain" && explain
+            ? { screen: `例題：${unit.example}\n${explain.map((s, i) => `手順${i + 1} ${s.text}`).join("\n")}` }
+            : { screen: `例題：${unit.example}\n${stepsText}` };
+
   return (
     <div>
       <BackLink onClick={onExit} label="ホーム" />
+      <AskAI unitId={unit.id} context={askContext} aiReady={aiReady} />
 
       {stageIndex >= 0 && (
         <div className="mb-8">
@@ -545,7 +567,7 @@ export function UnitFlow(props: {
               <p className="whitespace-pre-wrap leading-relaxed font-semibold">{practice.display}</p>
             </Card>
             <div className="space-y-4">
-              <Bubble who="app">さっきの解き方を、友達に教えるつもりで説明してみて。</Bubble>
+              <Bubble who="app">さっきの問題の解き方を、友達に教えるつもりで文章で説明してみて。答えの数字より、何をどの順番でするかが大事。</Bubble>
               {turns.map((t, i) => (
                 <div key={i} className="space-y-4">
                   <Bubble who="me">{t.student}</Bubble>
@@ -585,6 +607,15 @@ export function UnitFlow(props: {
               <Button onClick={finishDialogue}>結果を見る</Button>
             ) : (
               <div className="space-y-2">
+                <ExplainHelp
+                  unitId={unit.id}
+                  example={unit.example}
+                  answer={practice.answer}
+                  aiReady={aiReady}
+                  stepCount={unit.steps.length}
+                  showSample={turns.length === 0}
+                  onInsert={(w) => setDraft((d) => (d && !/[。、\s]$/.test(d) ? `${d}。${w}` : d + w))}
+                />
                 <Textarea
                   value={draft}
                   onChange={(e) => setDraft(e.target.value)}
@@ -593,7 +624,7 @@ export function UnitFlow(props: {
                   }}
                   rows={3}
                   maxLength={1000}
-                  placeholder="自分の言葉で書いてみよう"
+                  placeholder="例：まず、〜する。次に、〜。最後に、〜。"
                   className="min-h-24 rounded-xl bg-card text-[15px] leading-relaxed"
                 />
                 <Button onClick={send} disabled={loading || !draft.trim()}>
