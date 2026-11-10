@@ -138,6 +138,7 @@ export function CountUp({ value, suffix = "" }: { value: number; suffix?: string
 }
 
 // ── まちがえたときの揺れ（motion の animate にそのまま渡す）
-export const shake = { x: [0, -8, 8, -6, 6, -3, 3, 0], transition: { duration: 0.45 } };
+// 選択肢の「出てくる動き」（透明→表示）を上書きしても消えないよう、見える状態も一緒に指定する
+export const shake = { x: [0, -8, 8, -6, 6, -3, 3, 0], opacity: 1, y: 0, transition: { duration: 0.45 } };
 // 正解のときの弾み
-export const pop = { scale: [1, 1.04, 1], transition: { duration: 0.35 } };
+export const pop = { scale: [1, 1.04, 1], opacity: 1, y: 0, transition: { duration: 0.35 } };

@@ -14,7 +14,8 @@ import type { DialogueTurn } from "@/lib/contracts";
 import { stepReason, stepStates } from "@/lib/engine/ladder";
 import { orderDiagnostic } from "@/lib/engine/predict";
 import { testedSteps } from "@/lib/engine/tally";
-import { type Diagnosis, parseExpandProblem } from "@/lib/expr";
+import { cardSetup, judgeCards, showTokens } from "@/lib/answerCards";
+import { type Diagnosis, diagnoseExpand, parseExpandProblem } from "@/lib/expr";
 import { offlineDialogue, offlineExplain } from "@/lib/offline";
 import { practiceFor } from "@/lib/practice";
 import { randomSeed, seeded } from "@/lib/rng";
@@ -28,7 +29,7 @@ import type {
 } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { AskAI, type AskContext } from "./AskAI";
-import { CardBuilder } from "./CardBuilder";
+import { CardBuilder, TermReport } from "./CardBuilder";
 import { Composer } from "./Composer";
 import { ExplainHelp } from "./ExplainHelp";
 import { FigureView } from "./FigureView";
@@ -78,6 +79,15 @@ const MAX_ROUNDS = 3;
 const optionClass =
   "w-full rounded-xl border border-border bg-card px-4 py-3.5 text-left text-[15px] transition-colors hover:border-primary/50 hover:bg-accent/60";
 
+// カードで答えた結果
+type CardResult = {
+  built: string; // 組み立てた答え（記録・表示用）
+  right: boolean;
+  stepId: string | null; // まちがえた手順（分からなければ null → 本人に選んでもらう）
+  kind: "correct" | "known" | "sign" | "unknown" | "expand";
+  expand?: Diagnosis; // 式の展開の、項ごとの見分け
+};
+
 export function UnitFlow(props: {
   unit: Unit;
   events: LearnEvent[];
@@ -118,6 +128,8 @@ export function UnitFlow(props: {
   // 診断の途中から移ってきたか
   const [switched, setSwitched] = useState(false);
   const [qIndex, setQIndex] = useState(0);
+  // 診断で選んだ答え（選んだあとも選択肢を残し、正解・不正解を見せてから次へ進む）
+  const [diagPicked, setDiagPicked] = useState<number | null>(null);
   const [mistakes, setMistakes] = useState<string[]>([]);
   // この回、正解した問題で試された手順
   const [okSteps, setOkSteps] = useState<string[]>([]);
@@ -129,7 +141,7 @@ export function UnitFlow(props: {
   const [picked, setPicked] = useState<number | null>(null);
   // カードで式を組み立てて答える（式の展開の試作）。読める問題のときだけ使う
   const [cardMode, setCardMode] = useState(true);
-  const [cardResult, setCardResult] = useState<{ built: string; d: Diagnosis } | null>(null);
+  const [cardResult, setCardResult] = useState<CardResult | null>(null);
   const [turns, setTurns] = useState<DialogueTurn[]>([]);
   const [draft, setDraft] = useState("");
   const [judged, setJudged] = useState<Judged | null>(null);
@@ -202,8 +214,14 @@ export function UnitFlow(props: {
     });
   };
 
-  const answerDiagnostic = (o: Practice["options"][number]) => {
-    answer("診断", diagnostic[qIndex].prompt, diagnostic[qIndex].options, o);
+  const answerDiagnostic = (i: number) => {
+    if (diagPicked !== null) return;
+    const q = diagnostic[qIndex];
+    setDiagPicked(i);
+    answer("診断", q.prompt, q.options, q.options[i]);
+  };
+  const nextDiagnostic = () => {
+    setDiagPicked(null);
     if (qIndex + 1 < diagnostic.length) setQIndex(qIndex + 1);
     else go("record");
   };
@@ -264,10 +282,42 @@ export function UnitFlow(props: {
     }
   };
 
-  const answerCard = (built: string, d: Diagnosis) => {
-    if (!practice || cardResult) return;
-    setCardResult({ built, d });
-    answer("演習", practice.display, practice.options, { label: built, mistakeStep: d.stepId });
+  const expandProblem = useMemo(
+    () => (unit.id === "math-expand" && practice ? parseExpandProblem(practice.display) : null),
+    [unit.id, practice],
+  );
+  // カードで答えられる問題か（言葉の答えは選択式のまま）
+  const setup = useMemo(() => (practice ? cardSetup(practice) : null), [practice]);
+  // カードで答えた結果を記録する（手順が分からないまちがいは、本人が手順を選んでから記録する）
+  const recordCard = (r: CardResult) => {
+    setCardResult(r);
+    if (!practice || (!r.right && !r.stepId)) return;
+    answer("演習", practice.display, practice.options, { label: r.built, mistakeStep: r.right ? null : r.stepId });
+  };
+  const submitCards = (cards: string[]): string | null => {
+    if (!practice || cardResult) return null;
+    // 式の展開は、項ごとにくわしく見分ける
+    if (expandProblem) {
+      const d = diagnoseExpand(expandProblem, cards.join(""));
+      if (!d) return "式の形になっていません。符号のあとに数や文字が来ているか見てみよう。";
+      recordCard({ built: showTokens(cards), right: d.correct, stepId: d.stepId, kind: "expand", expand: d });
+      return null;
+    }
+    if (!setup) return null;
+    const j = judgeCards(unit, setup, cards);
+    const built = showTokens([...setup.prefix, ...cards]) + setup.suffix;
+    recordCard({
+      built,
+      right: j.kind === "correct",
+      stepId: j.kind === "known" || j.kind === "sign" ? j.stepId : null,
+      kind: j.kind,
+    });
+    return null;
+  };
+  // 見分けられなかったまちがい：本人が選んだ手順で記録する
+  const chooseMissStep = (stepId: string) => {
+    if (!cardResult || cardResult.right || cardResult.stepId) return;
+    recordCard({ ...cardResult, stepId });
   };
 
   const pickPractice = (i: number) => {
@@ -336,19 +386,16 @@ export function UnitFlow(props: {
   const stages = STAGES[mode];
   const stageIndex = stages.findIndex((s) => s.key === stage);
   const lessonStep = lesson?.[learnIndex];
-  const expandProblem = useMemo(
-    () => (unit.id === "math-expand" && practice ? parseExpandProblem(practice.display) : null),
-    [unit.id, practice],
-  );
-  const useCards = cardMode && expandProblem !== null;
+  const canCards = expandProblem !== null || setup !== null;
+  const useCards = cardMode && canCards;
   // 答えたか・正解か・まちがえた手順（選んで答えた／カードで答えた のどちらでも）
   const answered = picked !== null || cardResult !== null;
   const missStep = cardResult
-    ? cardResult.d.stepId
+    ? cardResult.stepId
     : practice && picked !== null
       ? practice.options[picked].mistakeStep
       : null;
-  const pickedRight = answered && missStep === null;
+  const pickedRight = cardResult ? cardResult.right : answered && missStep === null;
 
   // 今回いちばん間違えた手順と、同じ力を使う他の単元
   const topSkill = tally[0] ? skillById(step(tally[0][0]).skill) : undefined;
@@ -514,24 +561,61 @@ export function UnitFlow(props: {
                     animate="show"
                     className="space-y-2"
                   >
-                    {diagnostic[qIndex].options.map((o) => (
-                      <motion.button
-                        key={o.label}
-                        variants={stagger.item}
-                        onClick={() => answerDiagnostic(o)}
-                        className={optionClass}
-                      >
-                        {o.label}
-                      </motion.button>
-                    ))}
+                    {diagnostic[qIndex].options.map((o, i) => {
+                      const show = diagPicked !== null;
+                      const correct = o.mistakeStep === null;
+                      return (
+                        <motion.button
+                          key={o.label}
+                          variants={stagger.item}
+                          animate={show ? (correct ? pop : diagPicked === i ? shake : undefined) : undefined}
+                          whileTap={show ? undefined : { scale: 0.98 }}
+                          onClick={() => answerDiagnostic(i)}
+                          disabled={show}
+                          className={cn(
+                            optionClass,
+                            "flex items-center justify-between gap-3 disabled:cursor-default",
+                            show && correct && "border-good bg-good/5 hover:border-good hover:bg-good/5",
+                            show &&
+                              !correct &&
+                              diagPicked === i &&
+                              "border-bad/60 bg-bad/5 text-bad hover:border-bad/60 hover:bg-bad/5",
+                            show && !correct && diagPicked !== i && "opacity-50 hover:border-border hover:bg-card",
+                          )}
+                        >
+                          {o.label}
+                          {show && correct && (
+                            <span className="grid size-6 shrink-0 place-items-center rounded-full bg-good text-white">
+                              <Check className="size-3.5" strokeWidth={3} />
+                            </span>
+                          )}
+                        </motion.button>
+                      );
+                    })}
                   </motion.div>
-                  {/* あてずっぽうで答えて、まちがった記録が付かないように */}
-                  <button
-                    onClick={() => startLearn(0, true)}
-                    className="w-full rounded-xl px-4 py-3 text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
-                  >
-                    わからない → 解き方から学ぶ
-                  </button>
+                  {diagPicked !== null ? (
+                    <motion.div {...fade} className="space-y-4">
+                      {diagnostic[qIndex].options[diagPicked].mistakeStep === null ? (
+                        <p className="text-[15px] font-semibold text-good">正解！</p>
+                      ) : (
+                        <p className="text-sm leading-relaxed text-muted-foreground">
+                          <span className="font-semibold text-bad">不正解。</span>
+                          まちがえたのは「{step(diagnostic[qIndex].options[diagPicked].mistakeStep!).text}」の所です。
+                        </p>
+                      )}
+                      <Button onClick={nextDiagnostic}>
+                        {qIndex + 1 < diagnostic.length ? "次の問題" : "結果を見る"}
+                      </Button>
+                    </motion.div>
+                  ) : (
+                    /* あてずっぽうで答えて、まちがった記録が付かないように */
+                    <button
+                      onClick={() => startLearn(0, true)}
+                      className="w-full rounded-xl px-4 py-3 text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+                    >
+                      わからない → 解き方から学ぶ
+                    </button>
+                  )}
                 </motion.div>
               </AnimatePresence>
             </motion.section>
@@ -546,7 +630,16 @@ export function UnitFlow(props: {
                 </p>
               ) : (
                 <>
+                  <p className="text-[15px] leading-relaxed">
+                    {diagnostic.length}問中
+                    <span className="font-semibold text-good"> {diagnostic.length - mistakes.length}問 正解</span>、
+                    <span className="font-semibold text-bad">{mistakes.length}問 まちがえ</span>
+                    でした。まちがえた問題は、解き方のどの手順でまちがえたかで分けています。
+                  </p>
                   <Card className="p-0">
+                    <p className="border-b border-border px-5 py-2.5 text-xs font-semibold text-muted-foreground">
+                      まちがえた手順
+                    </p>
                     <ul className="divide-y divide-border">
                       {tally.map(([id, n]) => (
                         <li
@@ -554,13 +647,18 @@ export function UnitFlow(props: {
                           className="flex items-center justify-between gap-3 px-5 py-3.5"
                         >
                           <div>
-                            <p className="text-[15px]">{step(id).text}</p>
+                            <p className="text-[15px]">
+                              <span className="mr-1.5 text-xs text-muted-foreground">
+                                手順{unit.steps.findIndex((s) => s.id === id) + 1}
+                              </span>
+                              {step(id).text}
+                            </p>
                             <p className="mt-0.5 text-xs text-muted-foreground">
-                              {skillById(step(id).skill)?.name}
+                              使う力：{skillById(step(id).skill)?.name}
                             </p>
                           </div>
-                          <span className="shrink-0 text-sm font-semibold text-bad tabular-nums">
-                            ×{n}
+                          <span className="shrink-0 rounded-full bg-bad/10 px-2.5 py-1 text-xs font-semibold text-bad tabular-nums">
+                            {n}問まちがえ
                           </span>
                         </li>
                       ))}
@@ -569,7 +667,7 @@ export function UnitFlow(props: {
                   {topSkill && (
                     <Note>
                       <p className="text-sm leading-relaxed">
-                        「{topSkill.name}」を使う単元
+                        「{topSkill.name}」の力は、ほかの単元でも使います。同じ所でまちがえやすいかもしれません。
                       </p>
                       <p className="mt-2 text-sm text-muted-foreground">
                         {[...sameSkillUnits, ...topSkill.alsoIn].join("・")}
@@ -772,7 +870,26 @@ export function UnitFlow(props: {
                     )}
                   </Card>
                   {useCards ? (
-                    <CardBuilder problem={expandProblem!} onAnswer={answerCard} result={cardResult} />
+                    <CardBuilder
+                      keys={expandProblem ? ["x", "y", "^", "+", "−"] : setup!.keys}
+                      prefix={expandProblem ? [] : setup!.prefix}
+                      suffix={expandProblem ? "" : setup!.suffix}
+                      onSubmit={submitCards}
+                      status={!cardResult ? "input" : cardResult.right ? "right" : "wrong"}
+                      report={
+                        cardResult?.expand && !cardResult.right ? (
+                          <TermReport d={cardResult.expand} />
+                        ) : cardResult?.kind === "known" ? (
+                          <p className="rounded-xl bg-muted px-4 py-3 text-sm leading-relaxed">
+                            この答えは、よくあるまちがいと同じ形です。
+                          </p>
+                        ) : cardResult?.kind === "sign" ? (
+                          <p className="rounded-xl bg-muted px-4 py-3 text-sm leading-relaxed">
+                            数や文字は合っていて、<span className="font-semibold text-bad">符号だけ</span>ちがいます。
+                          </p>
+                        ) : null
+                      }
+                    />
                   ) : (
                   <motion.div
                     variants={stagger.container}
@@ -837,13 +954,13 @@ export function UnitFlow(props: {
                     })}
                   </motion.div>
                   )}
-                  {expandProblem && !answered && (
+                  {canCards && !answered && (
                     <button
                       type="button"
                       onClick={() => setCardMode((m) => !m)}
                       className="w-full text-center text-xs text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
                     >
-                      {cardMode ? "選択肢から選んで答える" : "カードで式を組み立てて答える"}
+                      {cardMode ? "選択肢から選んで答える" : "カードで答えを組み立てて答える"}
                     </button>
                   )}
                 </motion.div>
@@ -873,13 +990,30 @@ export function UnitFlow(props: {
                         <span className="font-semibold text-foreground">
                           {practice.answer}
                         </span>
-                        。まちがえたのは「
-                        {step(missStep!).text}
-                        」の所です。
+                        。
+                        {missStep && <>まちがえたのは「{step(missStep).text}」の所です。</>}
                       </p>
+                      {!missStep && (
+                        <div className="space-y-2 pt-2">
+                          <p className="text-sm font-semibold">どの手順でまちがえたと思う？</p>
+                          <div className="grid gap-2">
+                            {unit.steps.map((st, k) => (
+                              <button
+                                key={st.id}
+                                onClick={() => chooseMissStep(st.id)}
+                                className="rounded-xl border border-border bg-card px-4 py-2.5 text-left text-sm hover:border-primary/40 hover:bg-accent/60"
+                              >
+                                <span className="mr-1.5 text-xs text-muted-foreground">手順{k + 1}</span>
+                                {st.text}
+                              </button>
+                            ))}
+                          </div>
+                          <p className="text-xs text-muted-foreground">選ぶと、その手順のまちがいとして記録します。</p>
+                        </div>
+                      )}
                     </div>
                   )}
-                  {!pickedRight && (
+                  {!pickedRight && missStep && (
                     <button
                       onClick={() =>
                         startLearn(
