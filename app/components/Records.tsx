@@ -28,6 +28,7 @@ import type { LearnEvent } from "@/lib/types";
 import type { AccountState } from "@/lib/cloud";
 import { AccountCard } from "./AccountCard";
 import { Button, Card, Meter, Note, SectionTitle, StageTag } from "./ui";
+import { MathText } from "./MathText";
 
 export function Records(props: {
   events: LearnEvent[];
@@ -271,7 +272,7 @@ export function Records(props: {
                         </p>
                         {e.problem && (
                           <p className="whitespace-pre-wrap text-[15px] font-medium leading-relaxed">
-                            {e.problem}
+                            <MathText text={e.problem} />
                           </p>
                         )}
                         {e.picked && e.correct && (
@@ -280,13 +281,13 @@ export function Records(props: {
                               選んだ答え
                             </span>
                             <span className="text-bad line-through decoration-bad/40">
-                              {e.picked}
+                              <MathText text={e.picked} />
                             </span>
                             <span className="text-muted-foreground">
                               正しい答え
                             </span>
                             <span className="font-semibold text-good">
-                              {e.correct}
+                              <MathText text={e.correct} />
                             </span>
                           </div>
                         )}

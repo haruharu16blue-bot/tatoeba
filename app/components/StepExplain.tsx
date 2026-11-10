@@ -10,6 +10,7 @@ import { useState } from "react";
 import type { ExplainSection } from "@/lib/contracts";
 import { cn } from "@/lib/utils";
 import { Glossed } from "./Glossed";
+import { MathText } from "./MathText";
 
 type Gloss = Omit<React.ComponentProps<typeof Glossed>, "text" | "className">;
 
@@ -37,7 +38,7 @@ export function StepExplain(props: {
           {s.calc.split(/\s*→\s*/).map((line, i) => (
             <p key={i} className="break-words">
               {i > 0 && <span className="mr-1.5 text-muted-foreground">→</span>}
-              {line}
+              <MathText text={line} />
             </p>
           ))}
         </div>

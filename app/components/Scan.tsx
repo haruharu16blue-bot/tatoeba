@@ -17,6 +17,7 @@ import { cn } from "@/lib/utils";
 import { cropToJpeg, Cropper } from "./Cropper";
 import { draftToTest, emptyTestDraft, type TestDraft, TestForm } from "./TestForm";
 import { Button, Card, Note, SectionTitle, Typing } from "./ui";
+import { MathText } from "./MathText";
 
 type Item = ScanResponse["items"][number] & { keep: boolean };
 
@@ -232,7 +233,7 @@ export function Scan(props: {
                 <Card className="space-y-3 text-sm">
                   <div className="flex items-start gap-3">
                     <span className={cn("text-lg leading-none font-semibold", it.correct ? "text-good" : "text-bad")}>{MARK[it.mark]}</span>
-                    <span className="flex-1 leading-relaxed">{it.problem}</span>
+                    <span className="flex-1 leading-relaxed"><MathText text={it.problem} /></span>
                   </div>
                   {!it.correct && (
                     <>

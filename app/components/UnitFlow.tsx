@@ -48,6 +48,7 @@ import {
   StatusTag,
   Typing,
 } from "./ui";
+import { MathText } from "./MathText";
 
 type Stage =
   | "intro"
@@ -423,7 +424,7 @@ export function UnitFlow(props: {
         }
       : (stage === "practice" || stage === "dialogue") && practice
         ? {
-            screen: `${practice.display}\n${stepsText}`,
+            screen: `$<MathText text={practice.display} />\n${stepsText}`,
             problem: practice.display,
             answer: practice.answer,
           }
@@ -548,7 +549,7 @@ export function UnitFlow(props: {
               <AnimatePresence mode="wait">
                 <motion.div key={qIndex} {...fade} className="space-y-5">
                   <h2 className="whitespace-pre-wrap text-lg leading-relaxed font-semibold">
-                    {diagnostic[qIndex].prompt}
+                    <MathText text={diagnostic[qIndex].prompt} />
                   </h2>
                   {diagnostic[qIndex].figure && (
                     <FigureView
@@ -584,7 +585,7 @@ export function UnitFlow(props: {
                             show && !correct && diagPicked !== i && "opacity-50 hover:border-border hover:bg-card",
                           )}
                         >
-                          {o.label}
+                          <MathText text={o.label} />
                           {show && correct && (
                             <span className="grid size-6 shrink-0 place-items-center rounded-full bg-good text-white">
                               <Check className="size-3.5" strokeWidth={3} />
@@ -686,7 +687,7 @@ export function UnitFlow(props: {
               <div>
                 <h1 className="text-2xl font-bold tracking-tight">解き方</h1>
                 <p className="mt-2 whitespace-pre-wrap text-sm text-muted-foreground">
-                  例：{unit.example}
+                  例：<MathText text={unit.example ?? ""} />
                 </p>
                 {unit.exampleFigure && (
                   <FigureView figure={unit.exampleFigure} className="mt-3" />
@@ -755,7 +756,7 @@ export function UnitFlow(props: {
               <Card className="py-5 text-center">
                 <p className="text-xs text-muted-foreground">例題</p>
                 <p className="mt-1 whitespace-pre-wrap text-xl leading-relaxed font-semibold">
-                  {unit.example}
+                  <MathText text={unit.example ?? ""} />
                 </p>
                 {unit.exampleFigure && (
                   <FigureView figure={unit.exampleFigure} className="mt-3" />
@@ -858,7 +859,7 @@ export function UnitFlow(props: {
                 <motion.div key={practiceNo} {...fade} className="space-y-5">
                   <Card className="py-7 text-center">
                     <p className="whitespace-pre-wrap text-xl leading-relaxed font-semibold">
-                      {practice.display}
+                      <MathText text={practice.display} />
                     </p>
                     {practice.figure && (
                       <FigureView figure={practice.figure} className="mt-4" />
@@ -928,7 +929,7 @@ export function UnitFlow(props: {
                               "opacity-50 hover:border-border hover:bg-card",
                           )}
                         >
-                          {o.label}
+                          <MathText text={o.label} />
                           {show && correct && (
                             <motion.span
                               initial={{ scale: 0, rotate: -45 }}
@@ -983,7 +984,7 @@ export function UnitFlow(props: {
                       <p className="text-sm leading-relaxed text-muted-foreground">
                         正しい答えは{" "}
                         <span className="font-semibold text-foreground">
-                          {practice.answer}
+                          <MathText text={practice.answer} />
                         </span>
                         。
                         {missStep && <>まちがえたのは「{step(missStep).text}」の所です。</>}
@@ -1042,7 +1043,7 @@ export function UnitFlow(props: {
             <motion.section key="dialogue" {...fade} className="space-y-6">
               <Card className="py-4 text-center">
                 <p className="whitespace-pre-wrap leading-relaxed font-semibold">
-                  {practice.display}
+                  <MathText text={practice.display} />
                 </p>
                 {practice.figure && (
                   <FigureView
@@ -1213,7 +1214,7 @@ export function UnitFlow(props: {
               <Card>
                 <p className="text-xs text-muted-foreground">答え</p>
                 <p className="mt-1.5 whitespace-pre-wrap text-xl font-semibold">
-                  {practice.answer}
+                  <MathText text={practice.answer} />
                 </p>
               </Card>
               <Button tone="plain" onClick={onExit}>
@@ -1287,7 +1288,7 @@ export function UnitFlow(props: {
           <Card>
             <p className="text-xs font-semibold text-muted-foreground">例題</p>
             <p className="mt-1 whitespace-pre-wrap text-sm font-medium">
-              {unit.example}
+              <MathText text={unit.example ?? ""} />
             </p>
             {unit.exampleFigure && (
               <FigureView

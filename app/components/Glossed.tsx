@@ -3,6 +3,8 @@
 // 解説の文。用語に点線の下線を引き、押すと文のすぐ下に意味が出る（もう一度押すと閉じる）。
 // 意味は用意済みの一覧から出すので、押してもAIは呼ばない。
 
+import { splitFractions } from "@/lib/mathText";
+import { renderPieces } from "./MathText";
 import { ArrowRight, X } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useState } from "react";
@@ -32,7 +34,8 @@ export function Glossed(props: {
       <p className={cn("whitespace-pre-wrap", props.className)}>
         {pieces.map((p, i) =>
           typeof p === "string" ? (
-            p
+            // 分数は縦に描く
+            renderPieces(splitFractions(p), `${i}-`)
           ) : (
             <button
               key={i}
