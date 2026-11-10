@@ -3,7 +3,7 @@
 // 手順はそれぞれ「スキル」（単元をまたいで共通する力）に属し、先回り予測はスキル単位で考える。
 
 import type { Figure } from "@/lib/figure";
-export type SubjectId = "math" | "english" | "science" | "japanese" | "social";
+export type SubjectId = "math" | "english" | "science" | "japanese" | "social" | "information";
 
 export type Subject = { id: SubjectId; name: string };
 

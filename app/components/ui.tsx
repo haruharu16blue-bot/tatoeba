@@ -30,6 +30,7 @@ export const SUBJECT_DOT: Record<SubjectId, string> = {
   science: "bg-good",
   japanese: "bg-bad",
   social: "bg-[#a8822e]",
+  information: "bg-[#2e8a8a]",
 };
 
 const tagClass = "inline-flex shrink-0 items-center rounded-full px-2 py-0.5 text-xs font-medium";

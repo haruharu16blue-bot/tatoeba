@@ -9,6 +9,7 @@ export type MathPiece = string | { num: string; den: string };
 const ATOM = "0-9A-Za-zα-ωπ√.¹²³⁰-⁹₀-₉∞";
 const ATOM_END = new RegExp(`[${ATOM}]+$`);
 const ATOM_START = new RegExp(`^[${ATOM}]+`);
+const UNIT_DEN = new Set(["s", "s²", "h", "mol", "L", "kg", "g", "m", "K", "m²", "m³"]);
 
 // s[open] が「(」のとき、対応する「)」の位置
 function closeOf(s: string, open: number): number {
@@ -85,6 +86,8 @@ function findFraction(s: string): { start: number; end: number; num: string; den
       end = r + m[0].length;
     }
     if (!num.trim() || !den.trim()) continue;
+    // m/s・g/mol などの単位は分数にしない
+    if (/^[A-Za-zΩ]+$/.test(num.trim()) && UNIT_DEN.has(den.trim())) continue;
     return { start, end, num: num.trim(), den: den.trim() };
   }
   return null;

@@ -25,6 +25,12 @@ export const SKILLS: Skill[] = [
   { id: "graph", name: "図やグラフにして考える", alsoIn: ["物理のグラフ", "資料のグラフ読み取り"] },
   { id: "counting", name: "数え方を決める（もれ・重なりなく）", alsoIn: ["確率の文章題", "情報の場合の数"] },
   { id: "proof", name: "反例や根拠で確かめる", alsoIn: ["論理の文章題", "評論の根拠"] },
+  { id: "place-value", name: "位取り（桁の重み）を使う", alsoIn: ["n進法", "データ量の計算"] },
+  { id: "unit-convert", name: "単位をそろえる・換算する", alsoIn: ["物質量", "物理の計算"] },
+  { id: "logic", name: "条件を論理で組み合わせる", alsoIn: ["集合と命題", "プログラミングの条件分岐"] },
+  { id: "voice", name: "能動・受動を見分ける", alsoIn: ["分詞", "関係代名詞"] },
+  { id: "word-form", name: "語の形を変える（比較級など）", alsoIn: ["副詞の比較", "品詞の書きかえ"] },
+  { id: "signal-word", name: "目印の語から形を選ぶ", alsoIn: ["時制", "前置詞"] },
 ];
 
 export const skillById = (id: string) => SKILLS.find((s) => s.id === id);

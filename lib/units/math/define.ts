@@ -7,7 +7,7 @@
 
 import { pick, seeded, shuffle } from "@/lib/rng";
 import type { Figure } from "@/lib/figure";
-import type { Choice, DiagnosticQuestion, Practice, Rng, Unit } from "@/lib/types";
+import type { Choice, DiagnosticQuestion, Practice, Rng, SubjectId, Unit } from "@/lib/types";
 
 type StepDef = [id: string, text: string, skill: string, fallbackQuestion: string, keywords: string[]];
 // fig：問題の図（問題に書いてあることだけを描く。答えは「?」）
@@ -28,22 +28,37 @@ export function build(gen: Gen, rng: Rng): DiagnosticQuestion {
     if (options.length < 3 || new Set(options.map((o) => norm(o.label))).size !== options.length) continue;
     return { prompt: m(d.q), options: shuffle(rng, options), ...(d.fig && { figure: d.fig }) };
   }
-  throw new Error("問題を作れませんでした");
+  throw new Error(`問題を作れませんでした：${gen(rng)?.q ?? "null"}`);
 }
 
 export function mathUnit(d: { id: string; course: string; title: string; example: string; exampleFigure?: Figure; steps: StepDef[]; gens: Gen[] }): Unit {
-  const id = `math-${d.id}`;
+  return defineUnit({ ...d, id: `math-${d.id}`, subject: "math" });
+}
+
+// 数学以外の教科も、同じ書き方（手順＋問題の作り方）で単元を作る
+export function defineUnit(d: {
+  id: string;
+  subject: SubjectId;
+  course?: string;
+  title: string;
+  example: string;
+  exampleFigure?: Figure;
+  practicePrompt?: string;
+  steps: StepDef[];
+  gens: Gen[];
+}): Unit {
+  const id = d.id;
   const makeDiagnostic = (rng: Rng) => d.gens.map((g) => build(g, rng));
   return {
     id,
-    subject: "math",
-    course: d.course,
+    subject: d.subject,
+    ...(d.course && { course: d.course }),
     title: d.title,
     ready: true,
     draft: true,
     example: m(d.example),
     ...(d.exampleFigure && { exampleFigure: d.exampleFigure }),
-    practicePrompt: "次の問題に答えてください。",
+    practicePrompt: d.practicePrompt ?? "次の問題に答えてください。",
     steps: d.steps.map(([id, text, skill, fallbackQuestion, keywords]) => ({ id, text: m(text), skill, fallbackQuestion: m(fallbackQuestion), keywords })),
     // 確認ページなどで見せる見本（毎回同じ）。生徒には makeDiagnostic で毎回ちがう数字を出す
     diagnostic: makeDiagnostic(seeded(hash(id))),

@@ -15,6 +15,9 @@ import { MATH2 } from "@/lib/units/math/math2";
 import { MATHA } from "@/lib/units/math/mathA";
 import { MATHB } from "@/lib/units/math/mathB";
 import { MATH3, MATHC } from "@/lib/units/math/mathC3";
+import { ENGLISH_HS, SOCIAL_HS } from "@/lib/units/hs/english-social";
+import { INFORMATION } from "@/lib/units/hs/information";
+import { SCIENCE_HS } from "@/lib/units/hs/science";
 import { presentPerfect } from "@/lib/units/present-perfect";
 import { quadratic } from "@/lib/units/quadratic";
 import { QUESTIONS } from "@/lib/units/questions";
@@ -25,6 +28,7 @@ export const SUBJECTS: Subject[] = [
   { id: "science", name: "理科" },
   { id: "japanese", name: "国語" },
   { id: "social", name: "社会" },
+  { id: "information", name: "情報" },
 ];
 
 // 数学は科目（course）ごとに並べる。表示の順もこの順
@@ -41,9 +45,13 @@ export const UNITS: Unit[] = [
   ...MATHC,
   ...MATH3,
   presentPerfect,
+  ...ENGLISH_HS,
   chemEquation,
+  ...SCIENCE_HS,
   essayGist,
   historyCause,
+  ...SOCIAL_HS,
+  ...INFORMATION,
 ];
 
 export const unitById = (id: string) => UNITS.find((u) => u.id === id);
