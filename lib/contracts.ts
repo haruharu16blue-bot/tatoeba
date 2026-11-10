@@ -30,6 +30,8 @@ export const DialogueRequest = z.object({
   answer: text(300).min(1), // 答え漏れ検査に使う。AIには渡さない
   turns: z.array(DialogueTurn).min(1).max(8),
   prev: z.array(z.object({ stepId: id, status: Status })).max(20).nullable(),
+  // この回の問題で正しくできていた手順。説明は短くても「言えた」にする
+  solved: z.array(id).max(20).optional(),
 });
 export type DialogueRequest = z.infer<typeof DialogueRequest>;
 export type DialogueResponse = {

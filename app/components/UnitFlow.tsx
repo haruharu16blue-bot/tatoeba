@@ -14,6 +14,7 @@ import type { DialogueTurn } from "@/lib/contracts";
 import { stepReason, stepStates } from "@/lib/engine/ladder";
 import { orderDiagnostic } from "@/lib/engine/predict";
 import { testedSteps } from "@/lib/engine/tally";
+import { type Diagnosis, parseExpandProblem } from "@/lib/expr";
 import { offlineDialogue, offlineExplain } from "@/lib/offline";
 import { practiceFor } from "@/lib/practice";
 import { randomSeed, seeded } from "@/lib/rng";
@@ -27,6 +28,7 @@ import type {
 } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { AskAI, type AskContext } from "./AskAI";
+import { CardBuilder } from "./CardBuilder";
 import { Composer } from "./Composer";
 import { ExplainHelp } from "./ExplainHelp";
 import { FigureView } from "./FigureView";
@@ -117,12 +119,17 @@ export function UnitFlow(props: {
   const [switched, setSwitched] = useState(false);
   const [qIndex, setQIndex] = useState(0);
   const [mistakes, setMistakes] = useState<string[]>([]);
+  // この回、正解した問題で試された手順
+  const [okSteps, setOkSteps] = useState<string[]>([]);
   const [explain, setExplain] = useState<
     { stepId: string; text: string }[] | null
   >(null);
   const [practice, setPractice] = useState<Practice | null>(null);
   const [practiceNo, setPracticeNo] = useState(0);
   const [picked, setPicked] = useState<number | null>(null);
+  // カードで式を組み立てて答える（式の展開の試作）。読める問題のときだけ使う
+  const [cardMode, setCardMode] = useState(true);
+  const [cardResult, setCardResult] = useState<{ built: string; d: Diagnosis } | null>(null);
   const [turns, setTurns] = useState<DialogueTurn[]>([]);
   const [draft, setDraft] = useState("");
   const [judged, setJudged] = useState<Judged | null>(null);
@@ -151,6 +158,15 @@ export function UnitFlow(props: {
     return [...counts.entries()].sort((a, b) => b[1] - a[1]);
   }, [mistakes]);
   const weakSteps = [...new Set([...tally.map(([id]) => id), ...focusSteps])];
+  // 問題では正しくできている手順（この回で正解した・前から解けている。この回にまちがえた手順は除く）
+  // → 説明の判定で、短い説明でも「言えた」にする
+  const solvedSteps = unit.steps
+    .map((s) => s.id)
+    .filter((id) => {
+      if (mistakes.includes(id)) return false;
+      const st = before.get(`${unit.id}/${id}`)?.stage;
+      return okSteps.includes(id) || st === "solving" || st === "explained";
+    });
 
   const go = (s: Stage) => {
     setStage(s);
@@ -166,6 +182,7 @@ export function UnitFlow(props: {
   ) => {
     const mistakeStep = picked.mistakeStep;
     if (mistakeStep) setMistakes((m) => [...m, mistakeStep]);
+    else setOkSteps((s) => [...new Set([...s, ...testedSteps(options)])]);
     const detail = mistakeStep
       ? {
           problem: problem.slice(0, 300),
@@ -195,6 +212,7 @@ export function UnitFlow(props: {
     setPractice(practiceFor(unit, seeded(randomSeed())));
     setPracticeNo((n) => n + 1);
     setPicked(null);
+    setCardResult(null);
   };
 
   const goExplain = async () => {
@@ -246,6 +264,12 @@ export function UnitFlow(props: {
     }
   };
 
+  const answerCard = (built: string, d: Diagnosis) => {
+    if (!practice || cardResult) return;
+    setCardResult({ built, d });
+    answer("演習", practice.display, practice.options, { label: built, mistakeStep: d.stepId });
+  };
+
   const pickPractice = (i: number) => {
     if (!practice || picked !== null) return;
     setPicked(i);
@@ -266,6 +290,7 @@ export function UnitFlow(props: {
       answer: practice.answer,
       turns: nextTurns,
       prev: judged,
+      solved: solvedSteps,
     };
     try {
       let res = aiReady === false ? null : await ai.dialogue(req);
@@ -311,10 +336,19 @@ export function UnitFlow(props: {
   const stages = STAGES[mode];
   const stageIndex = stages.findIndex((s) => s.key === stage);
   const lessonStep = lesson?.[learnIndex];
-  const pickedRight =
-    practice &&
-    picked !== null &&
-    practice.options[picked].mistakeStep === null;
+  const expandProblem = useMemo(
+    () => (unit.id === "math-expand" && practice ? parseExpandProblem(practice.display) : null),
+    [unit.id, practice],
+  );
+  const useCards = cardMode && expandProblem !== null;
+  // 答えたか・正解か・まちがえた手順（選んで答えた／カードで答えた のどちらでも）
+  const answered = picked !== null || cardResult !== null;
+  const missStep = cardResult
+    ? cardResult.d.stepId
+    : practice && picked !== null
+      ? practice.options[picked].mistakeStep
+      : null;
+  const pickedRight = answered && missStep === null;
 
   // 今回いちばん間違えた手順と、同じ力を使う他の単元
   const topSkill = tally[0] ? skillById(step(tally[0][0]).skill) : undefined;
@@ -737,6 +771,9 @@ export function UnitFlow(props: {
                       <FigureView figure={practice.figure} className="mt-4" />
                     )}
                   </Card>
+                  {useCards ? (
+                    <CardBuilder problem={expandProblem!} onAnswer={answerCard} result={cardResult} />
+                  ) : (
                   <motion.div
                     variants={stagger.container}
                     initial="hidden"
@@ -799,9 +836,19 @@ export function UnitFlow(props: {
                       );
                     })}
                   </motion.div>
+                  )}
+                  {expandProblem && !answered && (
+                    <button
+                      type="button"
+                      onClick={() => setCardMode((m) => !m)}
+                      className="w-full text-center text-xs text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+                    >
+                      {cardMode ? "選択肢から選んで答える" : "カードで式を組み立てて答える"}
+                    </button>
+                  )}
                 </motion.div>
               </AnimatePresence>
-              {picked !== null && (
+              {answered && (
                 <motion.div {...fade} className="space-y-4">
                   {pickedRight ? (
                     <motion.p
@@ -827,7 +874,7 @@ export function UnitFlow(props: {
                           {practice.answer}
                         </span>
                         。まちがえたのは「
-                        {step(practice.options[picked].mistakeStep!).text}
+                        {step(missStep!).text}
                         」の所です。
                       </p>
                     </div>
@@ -840,7 +887,7 @@ export function UnitFlow(props: {
                             0,
                             unit.steps.findIndex(
                               (s) =>
-                                s.id === practice.options[picked].mistakeStep,
+                                s.id === missStep,
                             ),
                           ),
                         )
