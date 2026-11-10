@@ -1116,6 +1116,8 @@ export function UnitFlow(props: {
                 <Button onClick={finishDialogue}>結果を見る</Button>
               ) : (
                 <Composer
+                  // 英語・国語は数式の記号を出さない
+                  extraKeys={unit.subject === "english" || unit.subject === "japanese" ? undefined : (setup?.keys ?? [])}
                   value={draft}
                   onChange={setDraft}
                   onSend={send}
