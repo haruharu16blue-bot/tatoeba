@@ -84,6 +84,7 @@ const optionClass =
 // カードで答えた結果
 type CardResult = {
   built: string; // 組み立てた答え（記録・表示用）
+  cards: string[]; // 組んだカード（画面に出し続ける）
   right: boolean;
   stepId: string | null; // まちがえた手順（分からなければ null → 本人に選んでもらう）
   kind: "correct" | "known" | "sign" | "unknown" | "expand";
@@ -302,7 +303,7 @@ export function UnitFlow(props: {
     if (expandProblem) {
       const d = diagnoseExpand(expandProblem, cards.join(""));
       if (!d) return "式の形になっていません。符号のあとに数や文字が来ているか見てみよう。";
-      recordCard({ built: showTokens(cards), right: d.correct, stepId: d.stepId, kind: "expand", expand: d });
+      recordCard({ built: showTokens(cards), cards, right: d.correct, stepId: d.stepId, kind: "expand", expand: d });
       return null;
     }
     if (!setup) return null;
@@ -310,6 +311,7 @@ export function UnitFlow(props: {
     const built = showTokens([...setup.prefix, ...cards]) + setup.suffix;
     recordCard({
       built,
+      cards,
       right: j.kind === "correct",
       stepId: j.kind === "known" || j.kind === "sign" ? j.stepId : null,
       kind: j.kind,
@@ -871,6 +873,7 @@ export function UnitFlow(props: {
                       prefix={expandProblem ? [] : setup!.prefix}
                       suffix={expandProblem ? "" : setup!.suffix}
                       onSubmit={submitCards}
+                      answered={cardResult?.cards}
                       status={!cardResult ? "input" : cardResult.right ? "right" : "wrong"}
                       report={
                         cardResult?.expand && !cardResult.right ? (

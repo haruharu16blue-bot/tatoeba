@@ -51,9 +51,12 @@ export function CardBuilder(props: {
   onSubmit: (cards: string[]) => string | null;
   status: "input" | "right" | "wrong";
   report?: ReactNode; // 答えたあとの見分けの結果
+  // 答えたときに組んだカード。解き方を見直して戻ってきたとき（この部品が作り直されたとき）も、答えを出し続ける
+  answered?: string[];
 }) {
   const { keys, prefix = [], suffix = "", onSubmit, status, report } = props;
-  const [cards, setCards] = useState<string[]>([]);
+  const [draft, setCards] = useState<string[]>([]);
+  const cards = status !== "input" && props.answered ? props.answered : draft;
   const [error, setError] = useState<string | null>(null);
   const reduce = useReducedMotion();
   const done = status !== "input";
