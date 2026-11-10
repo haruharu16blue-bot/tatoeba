@@ -1,6 +1,6 @@
 // 数学I（試作）。問題は毎回数字が変わる。誤答はそれぞれ「どの手順でつまずくと出るか」を計算で作る。
 
-import { triangleFigure, triFromSAS, triFromSides } from "@/lib/figure";
+import { mark, plot, triangleFigure, triFromSAS, triFromSides, unitCircleFigure } from "@/lib/figure";
 import { gcd, pick, shuffle } from "@/lib/rng";
 import { mathUnit } from "./define";
 import { co, coin, frac, lin, nz, poly, ri, root, rootFrac, sqrtParts, surd } from "./fmt";
@@ -337,6 +337,7 @@ export const quadGraph = mathUnit({
   course: C,
   title: "二次関数のグラフ（平方完成）",
   example: "y = x² - 6x + 5 の頂点",
+  exampleFigure: { axes: true, aspect: "free", items: [{ t: "line", pts: plot((x) => x * x - 6 * x + 5, -0.3, 6.3) }, ...mark([3, -4], "頂点 ?", [0, -1], true)] },
   steps: [
     ["s1", "x² の係数で x の項までをくくる", "simplify", "y = 2x² + 8x + 3 で、まず 2 でくくれるのはどの項？", ["くくる", "係数", "2で", "マイナスで"]],
     ["s2", "(x - p)² の形にして、増えた分を引く", "formula", "x² - 6x を (x - 3)² にすると、余分に増えるのはいくつ？", ["平方完成", "半分", "2乗", "引く", "増えた"]],
@@ -383,6 +384,17 @@ export const quadMaxMin = mathUnit({
   course: C,
   title: "二次関数の最大・最小（定義域つき）",
   example: "y = x² - 4x + 1 (0 ≦ x ≦ 3)",
+  exampleFigure: {
+    axes: true,
+    aspect: "free",
+    // 定義域（0 ≦ x ≦ 3）の外は薄く、中は太く
+    items: [
+      { t: "line", pts: plot((x) => x * x - 4 * x + 1, -0.8, 4.8), muted: true, dash: true },
+      { t: "line", pts: plot((x) => x * x - 4 * x + 1, 0, 3) },
+      ...mark([0, 1], "x = 0", [-1, 1]),
+      ...mark([3, -2], "x = 3", [1, 0]),
+    ],
+  },
   steps: [
     ["s1", "平方完成して頂点と軸を出す", "formula", "y = x² - 4x + 1 の軸は x = いくつ？", ["平方完成", "頂点", "軸"]],
     ["s2", "軸が定義域の中にあるか外にあるかを見る", "condition", "軸 x = -1 は、1 ≦ x ≦ 3 の中にある？", ["定義域", "中", "外", "範囲", "軸"]],
@@ -448,6 +460,7 @@ export const quadInequality = mathUnit({
   course: C,
   title: "二次不等式",
   example: "x² - x - 6 < 0",
+  exampleFigure: { axes: true, aspect: "free", items: [{ t: "line", pts: plot((x) => x * x - x - 6, -3.2, 4.2) }, ...mark([-2, 0], "?", [-1, 1], true), ...mark([3, 0], "?", [1, 1], true)] },
   steps: [
     ["s1", "= 0 とした方程式の解を先に求める", "precompute", "x² - x - 6 = 0 の解は？", ["解", "=0", "因数分解", "先に"]],
     ["s2", "グラフが x 軸より上か下かで範囲を決める", "graph", "y = x² - x - 6 のグラフが x 軸より下にあるのは、どの範囲？", ["グラフ", "上", "下", "x軸", "間", "外側"]],
@@ -517,6 +530,7 @@ export const trigRatio = mathUnit({
   course: C,
   title: "三角比",
   example: "cos 120°",
+  exampleFigure: unitCircleFigure(120, "x"),
   steps: [
     ["s1", "図で、角に対する辺（対辺・隣辺・斜辺）を決める", "graph", "角 A から見て、向かい側にある辺はどれ？", ["対辺", "隣辺", "斜辺", "向かい", "図"]],
     ["s2", "sin・cos・tan の定義（相互関係）に当てはめる", "formula", "sin は、どの辺とどの辺の比？", ["定義", "比", "斜辺分の", "sin²", "相互関係"]],

@@ -248,3 +248,32 @@ export function between(f: (x: number) => number, g: (x: number) => number, x0: 
 }
 
 export const fig = (items: FigItem[], extra: Omit<Figure, "items"> = {}): Figure => ({ items, ...extra });
+
+// 点と、その名前（dir の向きに置く）
+export const mark = (p: Pt, text: string, dir: Pt = [1, 1], ask = false): FigItem[] => [
+  { t: "dot", at: p },
+  { t: "label", at: p, text, dir: unit(dir), off: 14, ask },
+];
+
+// 単位円で角 deg の点 P をとる図。P から x 軸へ垂線を下ろし、聞いている座標を「?」にする
+export function unitCircleFigure(deg: number, ask: "x" | "y"): Figure {
+  const P: Pt = [Math.cos(rad(deg)), Math.sin(rad(deg))];
+  const O: Pt = [0, 0];
+  const foot: Pt = [P[0], 0];
+  const half = rad(deg / 2);
+  return {
+    axes: true,
+    aspect: "equal",
+    items: [
+      { t: "circle", c: O, r: 1 },
+      { t: "line", pts: [O, P] },
+      { t: "line", pts: [P, foot], dash: true, muted: true },
+      { t: "angle", at: O, a: [1, 0], b: P },
+      { t: "label", at: O, text: `${deg}°`, dir: [Math.cos(half), Math.sin(half)], off: 34 },
+      ...mark(P, "P", P),
+      ask === "x"
+        ? { t: "label", at: foot, text: "x 座標 ?", dir: [0, P[1] >= 0 ? -1 : 1], off: 14, ask: true }
+        : { t: "label", at: mid(P, foot), text: "y 座標 ?", dir: [P[0] >= 0 ? 1 : -1, 0], off: 30, ask: true },
+    ],
+  };
+}

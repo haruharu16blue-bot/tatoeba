@@ -118,6 +118,12 @@ export default async function ReviewPage() {
                 </ol>
               </div>
 
+              <div className="rounded-2xl border border-border bg-card p-5" data-example={unit.id}>
+                <p className="text-xs font-semibold text-muted-foreground">例題（解説で使う）{unit.exampleFigure ? "" : "・図なし"}</p>
+                <p className="mt-2 whitespace-pre-wrap font-medium">{unit.example}</p>
+                {unit.exampleFigure && <FigureView figure={unit.exampleFigure} className="my-2 ml-0 max-w-[260px]" />}
+              </div>
+
               <div className="rounded-2xl border border-border bg-card p-5">
                 <p className="text-xs font-semibold text-muted-foreground">診断問題（✓ が正解。ほかはどの手順のミスとして記録されるか）</p>
                 <ol className="mt-2 space-y-4">

@@ -33,6 +33,21 @@ describe("図のある単元", () => {
     expect(units.size).toBeGreaterThanOrEqual(6);
   });
 
+  it("問題に図が出る単元は、解説の例題にも図がある", () => {
+    for (const u of withFig) {
+      const hasFig =
+        (u.makeDiagnostic!(seeded(1)) ?? []).some((q) => q.figure) ||
+        Array.from({ length: 30 }, (_, i) => u.makePractice!(seeded(i + 1))).some((p) => p.figure);
+      if (hasFig) expect(u.exampleFigure, `${u.id} に例題の図がない`).toBeDefined();
+    }
+  });
+
+  it("例題の図の点は、どれもふつうの数", () => {
+    for (const u of UNITS.filter((x) => x.exampleFigure)) {
+      for (const [x, y] of points(u.exampleFigure!)) expect(Number.isFinite(x) && Number.isFinite(y), u.id).toBe(true);
+    }
+  });
+
   it("例題の図がある単元は、例題の数字と合っている", () => {
     for (const u of UNITS.filter((x) => x.exampleFigure)) {
       for (const t of labels(u.exampleFigure!).filter((t) => /^\d+$/.test(t))) expect(u.example, u.id).toContain(t);

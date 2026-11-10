@@ -25,6 +25,7 @@ export const vectorDot = mathUnit({
   course: "数学C",
   title: "ベクトルの内積",
   example: "a = (2, 3), b = (4, -1) の内積",
+  exampleFigure: { axes: true, aspect: "equal", items: [...vec([2, 3], "a"), ...vec([4, -1], "b")] },
   steps: [
     ["s1", "成分や大きさ・なす角など、わかっている量を書き出す", "notation", "a = (1, 1) の大きさ |a| はいくつ？", ["成分", "大きさ", "書き出", "|a|"]],
     ["s2", "内積の式（x₁x₂ + y₁y₂ または |a||b|cos θ）を使う", "formula", "成分がわかっているとき、内積はどう計算する？", ["内積", "x₁x₂", "cos", "かけて足す"]],

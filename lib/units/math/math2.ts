@@ -1,6 +1,6 @@
 // 数学II（試作）。問題は毎回数字が変わる。
 
-import { between, plot } from "@/lib/figure";
+import { between, mark, plot } from "@/lib/figure";
 import { pick, shuffle } from "@/lib/rng";
 import { mathUnit } from "./define";
 import { coin, co, cpx, fac, frac, lin, lineEq, nCr, nz, poly, q, qadd, qmul, qs, qsub, ri, root, sqrtParts, sub, sup, xp, type Q } from "./fmt";
@@ -199,6 +199,7 @@ export const lineEquation = mathUnit({
   course: C,
   title: "直線の方程式",
   example: "2点 (1, 2), (3, 8) を通る直線",
+  exampleFigure: { axes: true, aspect: "free", items: [{ t: "line", pts: plot((x) => 3 * x - 1, 0, 3.6) }, ...mark([1, 2], "(1, 2)", [-1, 0.4]), ...mark([3, 8], "(3, 8)", [-1, 0.4])] },
   steps: [
     ["s1", "傾き（y の増加量 ÷ x の増加量）を求める", "rate", "(1, 2) から (3, 8) まで、x と y はそれぞれいくつ増えた？", ["傾き", "増加量", "割る", "変化の割合"]],
     ["s2", "y - y₁ = m(x - x₁) に点を代入する", "substitute", "傾き 3 で (1, 2) を通る直線の式は、どう書き始める？", ["代入", "点", "通る", "y - "]],
@@ -255,6 +256,16 @@ export const circleEquation = mathUnit({
   course: C,
   title: "円の方程式",
   example: "x² + y² - 4x + 6y - 3 = 0 の中心と半径",
+  exampleFigure: {
+    axes: true,
+    aspect: "equal",
+    items: [
+      { t: "circle", c: [2, -3], r: 4 },
+      { t: "line", pts: [[2, -3], [6, -3]], dash: true },
+      { t: "label", at: [4, -3], text: "半径 ?", dir: [0, 1], off: 12, ask: true },
+      ...mark([2, -3], "中心 ?", [-1, -1], true),
+    ],
+  },
   steps: [
     ["s1", "x と y それぞれ平方完成して、定数を右辺に集める", "formula", "x² - 4x を平方完成すると、いくつ引くことになる？ 右辺はいくつになる？", ["平方完成", "右辺", "集め", "定数"]],
     ["s2", "中心の座標を符号に気をつけて読む", "sign", "(x - 2)² + (y + 3)² = 16 の中心の y 座標は 3？ -3？", ["中心", "符号", "座標"]],
@@ -456,6 +467,7 @@ export const derivative = mathUnit({
   course: C,
   title: "微分（接線・極値）",
   example: "f(x) = x³ - 3x² + 1 の極小値",
+  exampleFigure: { axes: true, aspect: "free", items: [{ t: "line", pts: plot((x) => x ** 3 - 3 * x ** 2 + 1, -1, 3.2) }, ...mark([0, 1], "極大", [0, 1]), ...mark([2, -3], "極小 ?", [0, -1], true)] },
   steps: [
     ["s1", "導関数 f'(x) を求める", "formula", "x³ を微分すると何になる？ 定数は？", ["導関数", "微分", "f'", "係数"]],
     ["s2", "f'(a)（接線の傾き）や f'(x) = 0 の x を出し、元の式にも代入する", "substitute", "x = 2 で極小になるとわかったら、極小値はどの式に x = 2 を入れて出す？", ["代入", "f(2)", "傾き", "=0"]],
@@ -506,6 +518,17 @@ export const integralArea = mathUnit({
   course: C,
   title: "積分（定積分・面積）",
   example: "放物線 y = x² と直線 y = x + 2 で囲まれた面積",
+  exampleFigure: {
+    axes: true,
+    aspect: "free",
+    items: [
+      { t: "fill", pts: between((x) => x + 2, (x) => x * x, -1, 2) },
+      { t: "line", pts: plot((x) => x * x, -1.4, 2.4) },
+      { t: "line", pts: plot((x) => x + 2, -1.4, 2.4) },
+      { t: "label", at: [2.4, 5.76], text: "y = x²", dir: [1, 0], off: 10 },
+      { t: "label", at: [-0.6, 1.4], text: "y = x + 2", dir: [-0.3, 1], off: 16 },
+    ],
+  },
   steps: [
     ["s1", "原始関数（不定積分）を求める", "formula", "3x² を積分すると何になる？", ["原始関数", "積分", "次数", "割る"]],
     ["s2", "上端の値から下端の値を引く（範囲は交点から決める）", "substitute", "[F(x)] の上端が 2、下端が 0 のとき、何から何を引く？", ["上端", "下端", "引く", "交点", "範囲"]],

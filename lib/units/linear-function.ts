@@ -1,5 +1,6 @@
 // 数学「2点を通る直線の式（一次関数）」（試作）。問題・答え・誤答はプログラムで作る。
 
+import { mark } from "@/lib/figure";
 import { gcd, pick, shuffle } from "@/lib/rng";
 import type { Practice, Rng, Unit } from "@/lib/types";
 
@@ -72,6 +73,7 @@ export const linearFunction: Unit = {
   ready: true,
   draft: true,
   example: "2点 (1, 3)、(3, 7) を通る直線",
+  exampleFigure: { axes: true, aspect: "free", items: [{ t: "line", pts: [[0, 1], [3.6, 8.2]] }, ...mark([1, 3], "(1, 3)", [-1, 0.4]), ...mark([3, 7], "(3, 7)", [-1, 0.4])] },
   practicePrompt: "次の直線の式を求めてください。",
   steps: [
     {
