@@ -10,7 +10,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { useMemo, useState } from "react";
 import { ai } from "@/lib/api";
 import { stepOf, UNITS } from "@/lib/catalog";
-import type { DialogueTurn } from "@/lib/contracts";
+import type { DialogueTurn, ExplainSection } from "@/lib/contracts";
 import { stepReason, stepStates } from "@/lib/engine/ladder";
 import { orderDiagnostic } from "@/lib/engine/predict";
 import { testedSteps } from "@/lib/engine/tally";
@@ -31,6 +31,7 @@ import { cn } from "@/lib/utils";
 import { AskAI, type AskContext } from "./AskAI";
 import { CardBuilder, TermReport } from "./CardBuilder";
 import { Composer } from "./Composer";
+import { StepExplain } from "./StepExplain";
 import { ExplainHelp } from "./ExplainHelp";
 import { FigureView } from "./FigureView";
 import { Burst, Confetti, pop, shake } from "./fx";
@@ -123,7 +124,7 @@ export function UnitFlow(props: {
   // はじめて学ぶ：いま見ている手順の番号と、手順ごとの解説
   const [learnIndex, setLearnIndex] = useState(0);
   const [lesson, setLesson] = useState<
-    { stepId: string; text: string }[] | null
+    ExplainSection[] | null
   >(null);
   // 診断の途中から移ってきたか
   const [switched, setSwitched] = useState(false);
@@ -134,7 +135,7 @@ export function UnitFlow(props: {
   // この回、正解した問題で試された手順
   const [okSteps, setOkSteps] = useState<string[]>([]);
   const [explain, setExplain] = useState<
-    { stepId: string; text: string }[] | null
+    ExplainSection[] | null
   >(null);
   const [practice, setPractice] = useState<Practice | null>(null);
   const [practiceNo, setPracticeNo] = useState(0);
@@ -720,11 +721,7 @@ export function UnitFlow(props: {
                               </span>
                             )}
                           </p>
-                          <Glossed
-                            {...gloss}
-                            text={s.text}
-                            className="mt-2 text-[15px] leading-relaxed"
-                          />
+                          <StepExplain section={s} gloss={gloss} className="mt-2" />
                         </Card>
                       </motion.li>
                     );
@@ -811,14 +808,12 @@ export function UnitFlow(props: {
                           text={step(lessonStep.stepId).text}
                           className="mt-1 text-lg leading-snug font-semibold"
                         />
-                        {lessonStep.text !==
-                          `${step(lessonStep.stepId).text}。` && (
-                          <Glossed
-                            {...gloss}
-                            text={lessonStep.text}
-                            className="mt-3 text-[15px] leading-relaxed"
-                          />
-                        )}
+                        <StepExplain
+                          section={lessonStep}
+                          gloss={gloss}
+                          hideDo={step(lessonStep.stepId).text}
+                          className="mt-3"
+                        />
                       </Card>
                       <Bubble who="app">
                         {step(lessonStep.stepId).fallbackQuestion}

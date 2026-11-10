@@ -17,8 +17,18 @@ export const ExplainRequest = z.object({
   mode: z.enum(["review", "intro", "sample"]).optional(),
 });
 export type ExplainRequest = z.infer<typeof ExplainRequest>;
+// 解説の1手順。AIが書いた解説は「やること・式・なぜ・よくあるまちがい」に分けて返す（画面は3段で見せる）。
+// text はそれらをつないだ文（質問AIに画面の中身として渡す・分けていない解説との互換のため）
+export type ExplainSection = {
+  stepId: string;
+  text: string;
+  do?: string; // その手順でやること（1文）
+  calc?: string; // 例題での式の変化（式だけ）
+  why?: string; // なぜそうするか（たたんでおく）
+  pitfall?: string; // よくあるまちがい（苦手な手順だけ）
+};
 export type ExplainResponse = {
-  sections: { stepId: string; text: string }[];
+  sections: ExplainSection[];
 };
 
 // POST /api/dialogue  説明を手順ごとに判定し、抜けを1つだけ問いで返す。答えは言わない
