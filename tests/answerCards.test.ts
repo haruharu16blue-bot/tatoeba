@@ -1,6 +1,6 @@
 // どの単元の演習も、カードで答えを組み立てられるか
 import { describe, expect, it } from "vitest";
-import { cardSetup, judgeCards, sameAnswer, showTokens, tokenize } from "@/lib/answerCards";
+import { cardSetup, exponentRange, judgeCards, sameAnswer, showTokens, tokenize } from "@/lib/answerCards";
 import { UNITS } from "@/lib/catalog";
 import { practiceFor } from "@/lib/practice";
 import { seeded } from "@/lib/rng";
@@ -26,6 +26,24 @@ describe("記号に分ける", () => {
     expect(showTokens(t("x^2−2x−15"))).toBe("x² − 2x − 15");
     expect(showTokens(t("x=−1/2"))).toBe("x = −1/2");
     expect(showTokens(t("−3+3i"))).toBe("−3 + 3i");
+  });
+});
+
+describe("累乗をまとめて消す", () => {
+  const c = t("x^12+3");
+  it("指数の数字や ^ なら累乗全体の範囲を返す", () => {
+    expect(exponentRange(c, 1)).toEqual([1, 4]);
+    expect(exponentRange(c, 2)).toEqual([1, 4]);
+    expect(exponentRange(c, 3)).toEqual([1, 4]);
+  });
+  it("累乗でないカードは null（ふつうの数字も）", () => {
+    expect(exponentRange(c, 0)).toBeNull();
+    expect(exponentRange(c, 4)).toBeNull();
+    expect(exponentRange(c, 5)).toBeNull();
+    expect(exponentRange(t("2x"), 0)).toBeNull();
+  });
+  it("数字を待っている ^ だけのときは ^ だけ", () => {
+    expect(exponentRange(["x", "^"], 1)).toEqual([1, 2]);
   });
 });
 

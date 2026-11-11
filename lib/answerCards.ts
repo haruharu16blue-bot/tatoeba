@@ -181,6 +181,21 @@ export function judgeCards(unit: Unit, setup: CardSetup, built: string[]): CardJ
   return { kind: "unknown" };
 }
 
+// i 枚目のカードが累乗（^ とそのあとの数字）の一部なら、累乗全体の範囲 [始まり, 終わりの次] を返す。
+// 画面では ^ が見えないので、消すときは ^ と数字をまとめて消す
+export function exponentRange(cards: string[], i: number): [number, number] | null {
+  const digit = (c: string | undefined) => c !== undefined && /^\d$/.test(c);
+  let start = i;
+  if (cards[i] !== "^") {
+    if (!digit(cards[i])) return null;
+    while (start >= 0 && digit(cards[start])) start--;
+    if (start < 0 || cards[start] !== "^") return null;
+  }
+  let end = start + 1;
+  while (digit(cards[end])) end++;
+  return [start, end];
+}
+
 // 記録・表示用の文字にする（^2 → ²、区切りの前後に空白）
 const SUPS = "⁰¹²³⁴⁵⁶⁷⁸⁹";
 export function showTokens(t: string[]): string {

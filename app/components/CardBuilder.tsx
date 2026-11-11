@@ -8,7 +8,7 @@
 import { ChevronLeft, ChevronRight, Delete } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
 import { Fragment, type ReactNode, useState } from "react";
-import { SEPARATORS, showTokens } from "@/lib/answerCards";
+import { exponentRange, SEPARATORS, showTokens } from "@/lib/answerCards";
 import { type Diagnosis, monoName, termHint, termText, type TermKind } from "@/lib/expr";
 import { cn } from "@/lib/utils";
 import { shake } from "./fx";
@@ -82,18 +82,16 @@ export function CardBuilder(props: {
     if (pos === draft.length) return;
     setPos(hiddenStop(pos + 1) ? pos + 2 : pos + 1);
   };
+  // i 枚目を消す。累乗の数字なら、見えない ^ ごと累乗全体を1回で消す
+  const removeAt = (i: number) => {
+    const [start, end] = exponentRange(draft, i) ?? [i, i + 1];
+    setError(null);
+    setCards([...draft.slice(0, start), ...draft.slice(end)]);
+    setPos(pos >= end ? pos - (end - start) : Math.min(pos, start));
+  };
   // カーソルの左の1枚を消す
   const backspace = () => {
-    if (pos === 0) return;
-    setError(null);
-    setCards(draft.filter((_, j) => j !== pos - 1));
-    setPos(pos - 1);
-  };
-  // 並んだカードをタップして消す
-  const removeAt = (i: number) => {
-    setError(null);
-    setCards(draft.filter((_, j) => j !== i));
-    if (i < pos) setPos(pos - 1);
+    if (pos > 0) removeAt(pos - 1);
   };
   const submit = () => {
     const last = cards.at(-1);
@@ -137,7 +135,7 @@ export function CardBuilder(props: {
                   transition={{ type: "spring", stiffness: 600, damping: 24 }}
                   disabled={done}
                   onClick={() => removeAt(i)}
-                  aria-label={caret ? "累乗（^）を消す" : `${cards[i]} を消す`}
+                  aria-label={caret || exp ? "累乗を消す" : `${cards[i]} を消す`}
                   className={cn(
                     "grid h-10 place-items-center rounded-md text-lg font-semibold",
                     isSep(cards[i]) ? "min-w-7 px-1.5 text-primary" : "px-px text-foreground",
