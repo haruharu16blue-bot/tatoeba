@@ -1,13 +1,13 @@
 "use client";
 
 // カードで答えを組み立てる（どの単元の演習でも使う）。
-// 下のカードをタップすると、上の欄に順に並ぶ。並んだカードをタップするとそこだけ消える。
+// 下のカードをタップすると、上の欄のカーソルの位置に入る。← → でカーソルを動かせる。並んだカードをタップするとそこだけ消える。
 // 累乗は「^」のあとに数字（x ^ 2 → x²）。数字が入ると ^ は見せず、右上に小さく出す。
 // どのカードを出すか・答えをどう見分けるかは、呼ぶ側が決める（lib/answerCards.ts・式の展開は lib/expr.ts）。
 
-import { Delete } from "lucide-react";
+import { ChevronLeft, ChevronRight, Delete } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
-import { type ReactNode, useState } from "react";
+import { Fragment, type ReactNode, useState } from "react";
 import { SEPARATORS, showTokens } from "@/lib/answerCards";
 import { type Diagnosis, monoName, termHint, termText, type TermKind } from "@/lib/expr";
 import { cn } from "@/lib/utils";
@@ -43,6 +43,9 @@ function groups(cards: string[]): number[][] {
   return out;
 }
 
+// カーソル（点滅する縦線）
+const Cursor = () => <span aria-hidden className="mx-px inline-block h-7 w-0.5 shrink-0 animate-pulse rounded-full bg-primary" />;
+
 export function CardBuilder(props: {
   keys: string[]; // 数字以外のカード
   prefix?: string[]; // 欄の前に固定で出す（x = など）
@@ -56,6 +59,8 @@ export function CardBuilder(props: {
 }) {
   const { keys, prefix = [], suffix = "", onSubmit, status, report } = props;
   const [draft, setCards] = useState<string[]>([]);
+  // カーソルの位置（draft の何枚目の前か。draft.length なら最後）
+  const [pos, setPos] = useState(0);
   const cards = status !== "input" && props.answered ? props.answered : draft;
   const [error, setError] = useState<string | null>(null);
   const reduce = useReducedMotion();
@@ -64,7 +69,31 @@ export function CardBuilder(props: {
   const add = (c: string) => {
     if (done) return;
     setError(null);
-    setCards((xs) => [...xs, c]);
+    setCards([...draft.slice(0, pos), c, ...draft.slice(pos)]);
+    setPos(pos + 1);
+  };
+  // ^ と指数のあいだは見た目が同じ場所なので、止まらずに飛ばす
+  const hiddenStop = (p: number) => draft[p - 1] === "^" && /\d/.test(draft[p] ?? "");
+  const moveLeft = () => {
+    if (pos === 0) return;
+    setPos(hiddenStop(pos - 1) ? pos - 2 : pos - 1);
+  };
+  const moveRight = () => {
+    if (pos === draft.length) return;
+    setPos(hiddenStop(pos + 1) ? pos + 2 : pos + 1);
+  };
+  // カーソルの左の1枚を消す
+  const backspace = () => {
+    if (pos === 0) return;
+    setError(null);
+    setCards(draft.filter((_, j) => j !== pos - 1));
+    setPos(pos - 1);
+  };
+  // 並んだカードをタップして消す
+  const removeAt = (i: number) => {
+    setError(null);
+    setCards(draft.filter((_, j) => j !== i));
+    if (i < pos) setPos(pos - 1);
   };
   const submit = () => {
     const last = cards.at(-1);
@@ -95,18 +124,19 @@ export function CardBuilder(props: {
               const exp = exponentFlags(cards, g)[k];
               const caret = cards[i] === "^";
               // ^ のあとに数字が来たら ^ は見せない（x² の形）。数字を消すと、また入れる場所が出る
-              if (caret && /\d/.test(cards[g[k + 1]] ?? "")) return null;
+              if (caret && /\d/.test(cards[g[k + 1]] ?? "")) return !done && pos === i ? <Cursor key={`cur-${i}`} /> : null;
               // 数字以外が続く ^（5^(n−1) など）は、そのまま ^ と見せる
               const placeholder = caret && g[k + 1] === undefined;
               return (
+                <Fragment key={`${i}-${cards[i]}`}>
+                {!done && pos === i && <Cursor />}
                 <motion.button
-                  key={`${i}-${cards[i]}`}
                   type="button"
                   initial={reduce ? false : { scale: 0.5, opacity: 0, y: 12 }}
                   animate={{ scale: 1, opacity: 1, y: 0 }}
                   transition={{ type: "spring", stiffness: 600, damping: 24 }}
                   disabled={done}
-                  onClick={() => setCards((xs) => xs.filter((_, j) => j !== i))}
+                  onClick={() => removeAt(i)}
                   aria-label={caret ? "累乗（^）を消す" : `${cards[i]} を消す`}
                   className={cn(
                     "grid h-10 place-items-center rounded-md text-lg font-semibold",
@@ -120,10 +150,12 @@ export function CardBuilder(props: {
                 >
                   {placeholder ? null : cards[i]}
                 </motion.button>
+                </Fragment>
               );
             })}
           </span>
         ))}
+        {!done && pos === cards.length && <Cursor />}
         {suffix && <span className="px-1 text-lg font-semibold text-muted-foreground">{suffix}</span>}
       </motion.div>
 
@@ -150,8 +182,14 @@ export function CardBuilder(props: {
               </motion.button>
             ))}
           </div>
-          <div className="grid grid-cols-[auto_1fr] gap-2">
-            <Button tone="plain" className="px-4" onClick={() => setCards((xs) => xs.slice(0, -1))} disabled={cards.length === 0} aria-label="1つ消す">
+          <div className="grid grid-cols-[auto_auto_auto_1fr] gap-2">
+            <Button tone="plain" className="px-3.5" onClick={moveLeft} disabled={pos === 0} aria-label="カーソルを左へ">
+              <ChevronLeft className="size-5" />
+            </Button>
+            <Button tone="plain" className="px-3.5" onClick={moveRight} disabled={pos === cards.length} aria-label="カーソルを右へ">
+              <ChevronRight className="size-5" />
+            </Button>
+            <Button tone="plain" className="px-3.5" onClick={backspace} disabled={pos === 0} aria-label="カーソルの左を1つ消す">
               <Delete className="size-5" />
             </Button>
             <Button onClick={submit} disabled={cards.length === 0}>

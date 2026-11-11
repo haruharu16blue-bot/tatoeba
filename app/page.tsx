@@ -88,7 +88,13 @@ export default function Home() {
   const viewKey = view.name === "unit" ? `unit:${view.unitId}` : view.name;
 
   return (
-    <div className="min-h-screen pb-24 lg:pb-16 lg:pl-60">
+    <div
+      className={cn(
+        "min-h-screen lg:pb-16 lg:pl-60",
+        // 単元の中は下のタブを出さないので、タブのぶんの余白もいらない
+        view.name === "unit" ? "pb-[calc(2rem+env(safe-area-inset-bottom))]" : "pb-24",
+      )}
+    >
       {/* パソコン（広い画面）：左にメニュー。スマホでは下のタブを使う */}
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-60 flex-col border-r border-border/70 bg-card/60 px-4 py-6 backdrop-blur lg:flex">
         <button
@@ -381,6 +387,8 @@ export default function Home() {
         </AnimatePresence>
       </main>
 
+      {/* 単元の中では出さない（戻るのは上の「← ホーム」から） */}
+      {view.name !== "unit" && (
       <nav className="fixed inset-x-0 bottom-0 z-20 border-t border-border/70 bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden">
         <ul className="mx-auto grid max-w-xl grid-cols-3">
           {TABS.map(({ key, label, icon: Icon }) => (
@@ -404,6 +412,7 @@ export default function Home() {
           ))}
         </ul>
       </nav>
+      )}
     </div>
   );
 }
