@@ -2,12 +2,13 @@
 
 // カードで答えを組み立てる（どの単元の演習でも使う）。
 // 下のカードをタップすると、上の欄のカーソルの位置に入る。← → でカーソルを動かせる。並んだカードをタップするとそこだけ消える。
+// パソコンのキーボードでも打てる（数字・文字・記号、← →、Backspace、Enter で答える）。カードに無い記号は入らない。
 // 累乗は「^」のあとに数字（x ^ 2 → x²）。数字が入ると ^ は見せず、右上に小さく出す。
 // どのカードを出すか・答えをどう見分けるかは、呼ぶ側が決める（lib/answerCards.ts・式の展開は lib/expr.ts）。
 
 import { ChevronLeft, ChevronRight, Delete } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
-import { Fragment, type ReactNode, useState } from "react";
+import { Fragment, type ReactNode, useEffect, useState } from "react";
 import { exponentRange, SEPARATORS, showTokens } from "@/lib/answerCards";
 import { type Diagnosis, monoName, termHint, termText, type TermKind } from "@/lib/expr";
 import { cn } from "@/lib/utils";
@@ -99,6 +100,37 @@ export function CardBuilder(props: {
     setError(onSubmit(cards));
   };
   const opKey = (k: string) => isSep(k);
+
+  // ── キーボード：押されたキーを、この問題のカードに直す（無ければ null）
+  const usable = new Set([...DIGITS, ...keys]);
+  const toCard = (key: string): string | null => {
+    const alias: Record<string, string> = { "-": "−", "*": "×", "_": "−" };
+    for (const k of [key, alias[key], key.toLowerCase(), key.toUpperCase()]) if (k && usable.has(k)) return k;
+    return null;
+  };
+  const handleKey = (e: KeyboardEvent) => {
+    if (done || e.ctrlKey || e.metaKey || e.altKey) return;
+    // 入力欄（質問AIなど）に打っているときは横取りしない
+    const t = e.target as HTMLElement | null;
+    if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.isContentEditable)) return;
+    let handled = true;
+    if (e.key === "Backspace") backspace();
+    else if (e.key === "ArrowLeft") moveLeft();
+    else if (e.key === "ArrowRight") moveRight();
+    else if (e.key === "Enter") {
+      if (cards.length) submit();
+    } else {
+      const c = e.key.length === 1 ? toCard(e.key) : null;
+      if (c) add(c);
+      else handled = false;
+    }
+    if (handled) e.preventDefault();
+  };
+  // 描画のたびに付けかえて、いつも最新のカードとカーソルで動かす
+  useEffect(() => {
+    window.addEventListener("keydown", handleKey);
+    return () => window.removeEventListener("keydown", handleKey);
+  });
 
   return (
     <div className="space-y-4">
@@ -194,6 +226,9 @@ export function CardBuilder(props: {
               答える
             </Button>
           </div>
+          <p className="hidden text-xs text-muted-foreground lg:block">
+            キーボードでも打てます（← → で移動、Backspace で消す、Enter で答える。累乗は ^ のあとに数字）
+          </p>
         </>
       ) : (
         report

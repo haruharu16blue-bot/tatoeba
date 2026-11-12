@@ -1,7 +1,7 @@
 "use client";
 
 // ホームの上の部分。
-//   ・あいさつと、この1週間の数字（連続日数・解いた問題・説明できた手順）
+//   ・あいさつと、この1週間の数字（連続日数・解いた問題・説明できた手順）。「今週 解いた」を押すと解いた問題の一覧
 //   ・続きから（最後に学んだ単元）／今日の復習（間違いが多い手順のある単元、または次のおすすめ）
 //   ・はじめての人には、入口を2つ（習ったところを確かめる・答案の写真から）
 // 数字はすべて端末（ログイン中はクラウドと同じ）の記録から計算する。
@@ -9,6 +9,7 @@
 import {
   ArrowRight,
   Camera,
+  ChevronRight,
   Flame,
   History,
   ListChecks,
@@ -17,6 +18,7 @@ import {
   RotateCcw,
 } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
+import { useState } from "react";
 import { unitById } from "@/lib/catalog";
 import { ago, lastUnit, streak, thisWeek } from "@/lib/engine/activity";
 import type { Recommendation } from "@/lib/engine/predict";
@@ -24,6 +26,7 @@ import type { LearnEvent } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { CountUp, FloatingSymbols } from "./fx";
 import { stagger } from "./ui";
+import { WeekSolved } from "./WeekSolved";
 
 export function HomeTop(props: {
   events: LearnEvent[];
@@ -38,6 +41,7 @@ export function HomeTop(props: {
   const last = lastUnit(events);
   const lastU = last ? unitById(last.unitId) : undefined;
   const week = thisWeek(events);
+  const [listOpen, setListOpen] = useState(false);
   const days = streak(events);
   // 続きと同じ単元を「復習」に出さない
   const review = recs.find((r) => r.unitId !== last?.unitId);
@@ -111,6 +115,7 @@ export function HomeTop(props: {
             label="今週 解いた"
             value={week.solved}
             suffix="問"
+            onClick={() => setListOpen(true)}
           />
           <Stat
             icon={<MessageSquareText className="size-4" />}
@@ -120,6 +125,7 @@ export function HomeTop(props: {
           />
         </dl>
       </motion.section>
+      <WeekSolved open={listOpen} onClose={() => setListOpen(false)} events={events} onStart={props.onStart} />
 
       {events.length === 0 ? (
         // はじめての人の入口
@@ -177,22 +183,37 @@ function Stat({
   label,
   value,
   suffix,
+  onClick,
 }: {
   icon: React.ReactNode;
   label: string;
   value: number;
   suffix: string;
+  // あれば押せる（一覧を開く）
+  onClick?: () => void;
 }) {
-  return (
-    <div className="rounded-2xl bg-white/12 px-3 py-2.5 backdrop-blur-sm">
+  const body = (
+    <>
       <dt className="flex items-center gap-1 text-[11px] opacity-80">
         {icon}
         {label}
       </dt>
-      <dd className="mt-0.5 text-lg font-bold tabular-nums">
+      <dd className="mt-0.5 flex items-center justify-between text-lg font-bold tabular-nums">
         <CountUp value={value} suffix={suffix} />
+        {onClick && <ChevronRight className="size-4 opacity-70" />}
       </dd>
-    </div>
+    </>
+  );
+  if (!onClick) return <div className="rounded-2xl bg-white/12 px-3 py-2.5 backdrop-blur-sm">{body}</div>;
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-label={`${label} ${value}${suffix}（一覧を見る）`}
+      className="rounded-2xl bg-white/12 px-3 py-2.5 text-left backdrop-blur-sm transition-colors hover:bg-white/20 active:scale-[0.98]"
+    >
+      {body}
+    </button>
   );
 }
 

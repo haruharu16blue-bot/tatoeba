@@ -32,6 +32,7 @@ import { AskAI, type AskContext } from "./AskAI";
 import { CardBuilder, TermReport } from "./CardBuilder";
 import { Composer } from "./Composer";
 import { StepExplain } from "./StepExplain";
+import { ScratchPad } from "./ScratchPad";
 import { ExplainHelp } from "./ExplainHelp";
 import { FigureView } from "./FigureView";
 import { Burst, Confetti, pop, shake } from "./fx";
@@ -188,7 +189,7 @@ export function UnitFlow(props: {
     window.scrollTo({ top: 0 });
   };
 
-  // 答えを記録する。まちがえたときは、問題・選んだ答え・正しい答えも残す（マイページで「何をまちがえたか」を見せる）
+  // 答えを記録する。問題と選んだ答えはいつも、正しい答えはまちがえたときだけ残す（マイページ・今週の一覧で見せる）
   const answer = (
     source: "診断" | "演習",
     problem: string,
@@ -198,15 +199,14 @@ export function UnitFlow(props: {
     const mistakeStep = picked.mistakeStep;
     if (mistakeStep) setMistakes((m) => [...m, mistakeStep]);
     else setOkSteps((s) => [...new Set([...s, ...testedSteps(options)])]);
-    const detail = mistakeStep
-      ? {
-          problem: problem.slice(0, 300),
-          picked: picked.label.slice(0, 300),
-          correct: options
-            .find((o) => o.mistakeStep === null)
-            ?.label.slice(0, 300),
-        }
-      : {};
+    // 問題と答えは正解でも残す（ホームの「今週 解いた」で一覧にするため）。正しい答えはまちがえたときだけ
+    const detail = {
+      problem: problem.slice(0, 300),
+      picked: picked.label.slice(0, 300),
+      ...(mistakeStep && {
+        correct: options.find((o) => o.mistakeStep === null)?.label.slice(0, 300),
+      }),
+    };
     onEvent({
       kind: "answer",
       unitId: unit.id,
@@ -445,6 +445,8 @@ export function UnitFlow(props: {
       <div className="min-w-0">
         <BackLink onClick={onExit} label="ホーム" />
         <AskAI unitId={unit.id} context={askContext} aiReady={aiReady} />
+        {/* 問題を解いている間（診断・練習・説明）に書けるメモ */}
+        <ScratchPad show={stage === "diagnose" || stage === "practice" || stage === "dialogue"} />
 
         {stageIndex >= 0 && (
           <div className="mb-8 lg:hidden">

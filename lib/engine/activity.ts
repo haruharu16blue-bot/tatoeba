@@ -47,3 +47,10 @@ export function ago(at: number, now = Date.now()): string {
   if (d < 30) return `${Math.floor(d / 7)}週間前`;
   return `${Math.floor(d / 30)}か月前`;
 }
+
+// 直近7日に解いた問題（新しい順）。ホームの「今週 解いた」を押したときの一覧
+export function weekAnswers(events: LearnEvent[], now = Date.now()) {
+  return events
+    .filter((e): e is Extract<LearnEvent, { kind: "answer" }> => e.kind === "answer" && now - e.at < 7 * DAY)
+    .sort((a, b) => b.at - a.at);
+}

@@ -102,8 +102,11 @@ export function Composer(props: {
           readOnly={speech.listening}
           onChange={(e) => props.onChange(e.target.value)}
           onKeyDown={(e) => {
-            if (e.key === "Enter" && (e.ctrlKey || e.metaKey) && canSend)
-              props.onSend();
+            // Enter は改行、Shift + Enter で送る（漢字の変換を確定する Enter では送らない）
+            if (e.key === "Enter" && e.shiftKey && !e.nativeEvent.isComposing) {
+              e.preventDefault();
+              if (canSend) props.onSend();
+            }
           }}
           rows={4}
           maxLength={1000}
@@ -207,7 +210,7 @@ export function Composer(props: {
         {speech.error ??
           (speech.listening
             ? "話し終えたら ■ を押してください"
-            : `あと${props.remaining}回やりとりできます`)}
+            : `あと${props.remaining}回やりとりできます（Shift + Enter で送る）`)}
       </p>
     </div>
   );
