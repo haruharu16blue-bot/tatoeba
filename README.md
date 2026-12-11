@@ -1,36 +1,104 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# タトエバ — 答えずに、聞き返すAI
 
-## Getting Started
+問題を解いて苦手な手順を見つけ、最後は**自分の言葉で解き方を説明する**学習アプリです。
+AIは答えを教えません。説明の中で抜けている所に気づけるように、**問いで返します**。
 
-First, run the development server:
+> 答えを教えるAIは多い。説明させるAIはほとんどない。
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+7班「新しい学習アプリの企画」の作品です。
+
+![入力 → 処理 → 出力の流れ](docs/images/flow.png)
+
+## 何ができるか
+
+| 場面 | 生徒がすること | タトエバがすること |
+|---|---|---|
+| ① 診断 | 選択式の問題を3問解く | 選んだ答えから、どの手順でまちがえやすいかを見つける |
+| ② 解説 | 例題を手順ごとに読む | 「やること・式・なぜ？」の3段で説明する。苦手な手順は厚く |
+| ③ 練習 | カード（またはキーボード）で答えを組み立てる | 正しい答えと比べ、「符号だけちがう」など、どこでまちがえたかを見分ける |
+| ④ 説明 | ノートを見ずに、友達に教えるつもりで解き方を書く | AIが手順ごとに「言えた／あいまい／まだ」を判定し、抜けた所を**答えではなく問いで**返す |
+| ⑤ 記録 | まちがえた問題と手順を見返す | 手順ごとに「まだ → まちがえ中 → 解ける → 説明できる」を記録し、次の重点を決める |
+
+ほかに、用語を押すと意味が出る機能、いつでも質問できるAI、問題を解きながら書けるメモ（手書き・文字）、声での入力、答案の写真の読み取り（試作）、ログインして記録を別の端末と同期する機能があります。
+
+**単元**：数学（数学Ⅰ〜Ⅲ・A〜C、中学の復習）を中心に、情報Ⅰ・化学基礎・物理基礎・生物基礎・英語・地理総合など57単元（多くは試作）。数学などの問題は毎回ちがう数字で作られ、答えはプログラムが計算します。
+
+## しくみ
+
+### システム構成
+
+![システム構成図](docs/images/system.png)
+
+- **生徒の端末（ブラウザ）**：画面、問題づくり、正誤の判定、カード入力、記録の保存はここで動きます。
+- **サーバー（Vercel）**：合い言葉の確認と、AIへの取り次ぎ（利用の上限・答えもれの検査）をします。
+- **Claude API（Anthropic）**：解説を書く、説明を判定する、問いを作る、質問に答える、答案の写真を読む。
+- **Firebase**：ログイン（Authentication）と、学習記録の保存（Cloud Firestore）。ログインしたときだけ使います。
+
+### アルゴリズム
+
+![アルゴリズムの流れ図](docs/images/algorithm.png)
+
+答えの正誤や「どの手順でまちがえたか」は、AIではなく**プログラムが決めます**（毎回同じ結果になり、まちがえないため）。
+AIが受け持つのは、言葉を扱う所（解説・説明の判定・問い返し）だけです。
+
+- **答えの見分け**：組んだ答えを正しい答えと式として比べ（項の並び順は問わない）、まちがいの選択肢と同じ形なら、その選択肢に結び付いた手順のミスとして記録します。符号だけがちがう場合は符号の手順。どれにも当てはまらなければ、生徒自身に手順を選んでもらいます。
+- **答えを言わない工夫**：AIには正しい答えを渡しません。AIの返事に答えの数字や手順の文がもれていないかをプログラムが検査し、もれていたら作り直します（3回まで。だめなら用意済みの問いに差しかえ）。
+- **段階の決め方**：手順ごとの段階は、最後に起きたこと（まちがえた・正解した・説明できた）で決まります。
+
+### 学習効果の根拠
+
+教える準備をしてから実際に教えると学習効果が高まることが、研究をまとめた分析で示されています（Kobayashi, K. (2024). Interactive learning effects of preparing to teach and teaching: A meta-analytic approach. *Educational Psychology Review, 36*, 26）。
+タトエバは、解説と練習（準備）のあとに、AIへの説明（教える）を必ず置いています。
+
+## 使った技術
+
+| 用途 | 技術 |
+|---|---|
+| 画面・サーバー | Next.js 16（App Router）・React 19・TypeScript・Tailwind CSS v4 |
+| AI | Claude API（Anthropic） |
+| ログイン・記録 | Firebase Authentication・Cloud Firestore |
+| 公開 | Vercel |
+| テスト | Vitest（自動テスト 350件以上） |
+
+## フォルダの構成
+
+```
+app/            画面（ホーム・単元・答案・マイページ）と API（app/api）
+  components/   画面の部品（カード入力・メモ・図・解説など）
+lib/
+  units/        単元のデータと、問題の作り方
+  engine/       記録の段階・おすすめ・集計
+  server/       AIに頼む処理（解説・説明の判定・質問）
+  ai/           AIの会社・モデルの切りかえ、利用の上限
+  answerCards.ts, expr.ts   答えの見分け
+  guard.ts      答えもれの検査
+tests/          自動テスト
+firestore.rules 記録を本人だけが読み書きできるようにする決まり
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## 手元で動かす
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Node.js 20 以上が必要です。
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```bash
+npm install
+cp .env.local.example .env.local   # 使うものだけ値を入れる
+npm run dev                        # http://localhost:3000
+```
 
-## Learn More
+- **AIのキーがなくても動きます**。`.env.local` に `AI_MOCK=1` を書くと、AIの代わりに見本の答えを返します。
+- Firebase の値を入れなければ、ログインは出ず、記録は端末の中だけに保存されます。
+- APIキーなどの秘密は `.env.local` にだけ書き、リポジトリには入れません。
 
-To learn more about Next.js, take a look at the following resources:
+```bash
+npm test        # 自動テスト
+npm run check   # 型チェック・lint・テストをまとめて
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## 公開版について
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+公開版（Vercel）は、合い言葉つきのURLを知っている人だけが開ける設定です。合い言葉はサーバーの設定にだけあり、このリポジトリには含まれていません。
 
-## Deploy on Vercel
+## 制作
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+7班
