@@ -174,15 +174,12 @@ export function UnitFlow(props: {
     return [...counts.entries()].sort((a, b) => b[1] - a[1]);
   }, [mistakes]);
   const weakSteps = [...new Set([...tally.map(([id]) => id), ...focusSteps])];
-  // 問題では正しくできている手順（この回で正解した・前から解けている。この回にまちがえた手順は除く）
-  // → 説明の判定で、短い説明でも「言えた」にする
+  // 問題では正しくできている手順（この回で正解した手順だけ。この回にまちがえた手順は除く）
+  // → 説明の判定で、短い説明でも「言えた」にする。
+  // 前の回の進み具合は使わない（使うと2回目以降は全手順に印が付き、何を書いても「言えた」になってしまう）
   const solvedSteps = unit.steps
     .map((s) => s.id)
-    .filter((id) => {
-      if (mistakes.includes(id)) return false;
-      const st = before.get(`${unit.id}/${id}`)?.stage;
-      return okSteps.includes(id) || st === "solving" || st === "explained";
-    });
+    .filter((id) => okSteps.includes(id) && !mistakes.includes(id));
 
   const go = (s: Stage) => {
     setStage(s);

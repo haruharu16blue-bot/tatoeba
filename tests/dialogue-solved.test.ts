@@ -23,6 +23,8 @@ describe("解けている手順", () => {
     expect(call.user).toContain("s2: かけたときの符号を決める（問題では正しくできている）");
     expect(call.user).not.toContain("s1: すべての項どうしをかける（かけ忘れをなくす）（");
     expect(call.system).toContain("「なぜ」成り立つかは求めません");
+    // 印があっても、触れていない手順・関係のない文は said にしない
+    expect(call.system).toContain("印があっても missing");
   });
 
   it("solved は無くてもよい（古い画面から送られても通る）", () => {
