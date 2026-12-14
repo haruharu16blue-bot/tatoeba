@@ -23,6 +23,8 @@ type Case = {
   answer: string;
   student: string;
   labels: Record<string, StepStatus>;
+  // 2回目以降など、問題では正しく解けている手順（アプリと同じく印を付けてAIに渡す）
+  solved?: string[];
 };
 
 const argValues = (flag: string) => process.argv.flatMap((a, i) => (a === flag && process.argv[i + 1] ? [process.argv[i + 1]] : []));
@@ -38,7 +40,7 @@ async function runOne(cases: Case[], route: Route | null) {
   for (const c of cases) {
     const unit = unitById(c.unitId);
     if (!unit) throw new Error(`単元がありません: ${c.unitId}`);
-    const req: DialogueRequest = { unitId: c.unitId, problem: c.problem, answer: c.answer, turns: [{ student: c.student }], prev: null };
+    const req: DialogueRequest = { unitId: c.unitId, problem: c.problem, answer: c.answer, turns: [{ student: c.student }], prev: null, solved: c.solved };
 
     let judged: { stepId: string; status: StepStatus }[];
     let question: string | null = null;

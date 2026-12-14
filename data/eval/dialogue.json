@@ -1,5 +1,5 @@
 {
-  "note": "対話判定の精度を測るための見本。labels は開発者が仮に付けた「人の判定」。本番前に、先生や班のメンバーが付け直した判定に置き換えること。said=言えた / vague=あいまい・不正確 / missing=触れていない",
+  "note": "対話判定の精度を測るための見本。labels は開発者が仮に付けた「人の判定」。班のメンバーが data/eval/dialogue-labels.csv に判定を付け、npm run import:labels で取り込んで置き換えること。said=言えた / vague=あいまい・不正確 / missing=触れていない。solved がある例は「2回目以降・問題では正しく解けている」場面（その手順に印が付く）",
   "cases": [
     {
       "id": "q-formula-only",
@@ -7,7 +7,13 @@
       "problem": "2x² = 3x + 1",
       "answer": "x = (3 ± √17) / 4",
       "student": "a, b, c を解の公式に入れて計算する",
-      "labels": { "s1": "missing", "s2": "missing", "s3": "missing", "s4": "said", "s5": "missing" }
+      "labels": {
+        "s1": "missing",
+        "s2": "missing",
+        "s3": "missing",
+        "s4": "said",
+        "s5": "missing"
+      }
     },
     {
       "id": "q-complete",
@@ -15,7 +21,13 @@
       "problem": "2x² = 3x + 1",
       "answer": "x = (3 ± √17) / 4",
       "student": "まず右辺を0にして 2x²−3x−1=0。a=2, b=−3, c=−1 とマイナスごと読む。判別式は 9+8=17 を先に出しておいて、公式に代入すると (3±√17)/4。17 はルートの外に出せないし約分もできないので、これで終わり。",
-      "labels": { "s1": "said", "s2": "said", "s3": "said", "s4": "said", "s5": "said" }
+      "labels": {
+        "s1": "said",
+        "s2": "said",
+        "s3": "said",
+        "s4": "said",
+        "s5": "said"
+      }
     },
     {
       "id": "q-no-sign",
@@ -23,7 +35,13 @@
       "problem": "2x² = 3x + 1",
       "answer": "x = (3 ± √17) / 4",
       "student": "右辺を移項して =0 の形にする。a, b, c を読む。公式に代入する。",
-      "labels": { "s1": "said", "s2": "vague", "s3": "missing", "s4": "said", "s5": "missing" }
+      "labels": {
+        "s1": "said",
+        "s2": "vague",
+        "s3": "missing",
+        "s4": "said",
+        "s5": "missing"
+      }
     },
     {
       "id": "q-wrong-sign",
@@ -31,7 +49,13 @@
       "problem": "2x² = 3x + 1",
       "answer": "x = (3 ± √17) / 4",
       "student": "移項して 2x²−3x−1=0。b=3 だから公式に入れる。",
-      "labels": { "s1": "said", "s2": "vague", "s3": "missing", "s4": "said", "s5": "missing" }
+      "labels": {
+        "s1": "said",
+        "s2": "vague",
+        "s3": "missing",
+        "s4": "said",
+        "s5": "missing"
+      }
     },
     {
       "id": "q-middle-only",
@@ -39,7 +63,13 @@
       "problem": "2x² = 3x + 1",
       "answer": "x = (3 ± √17) / 4",
       "student": "ルートの中を先に計算して17にしておく。最後に約分できるか見る。",
-      "labels": { "s1": "missing", "s2": "missing", "s3": "said", "s4": "missing", "s5": "said" }
+      "labels": {
+        "s1": "missing",
+        "s2": "missing",
+        "s3": "said",
+        "s4": "missing",
+        "s5": "said"
+      }
     },
     {
       "id": "q-vague-sign",
@@ -47,7 +77,13 @@
       "problem": "2x² = 3x + 1",
       "answer": "x = (3 ± √17) / 4",
       "student": "公式に入れて、マイナスに気をつける",
-      "labels": { "s1": "missing", "s2": "vague", "s3": "missing", "s4": "said", "s5": "missing" }
+      "labels": {
+        "s1": "missing",
+        "s2": "vague",
+        "s3": "missing",
+        "s4": "said",
+        "s5": "missing"
+      }
     },
     {
       "id": "q-dont-know",
@@ -55,7 +91,13 @@
       "problem": "2x² = 3x + 1",
       "answer": "x = (3 ± √17) / 4",
       "student": "わからない",
-      "labels": { "s1": "missing", "s2": "missing", "s3": "missing", "s4": "missing", "s5": "missing" }
+      "labels": {
+        "s1": "missing",
+        "s2": "missing",
+        "s3": "missing",
+        "s4": "missing",
+        "s5": "missing"
+      }
     },
     {
       "id": "q-calc-no-reason",
@@ -63,7 +105,13 @@
       "problem": "2x² = 3x + 1",
       "answer": "x = (3 ± √17) / 4",
       "student": "2x²−3x−1=0 に直して、a=2, b=−3, c=−1。b²−4ac=17。x=(−b±√D)/2a に入れる。",
-      "labels": { "s1": "said", "s2": "said", "s3": "said", "s4": "said", "s5": "missing" }
+      "labels": {
+        "s1": "said",
+        "s2": "said",
+        "s3": "said",
+        "s4": "said",
+        "s5": "missing"
+      }
     },
     {
       "id": "c-complete",
@@ -71,7 +119,12 @@
       "problem": "□CH₄ + □O₂ → □CO₂ + □H₂O",
       "answer": "1, 2, 1, 2",
       "student": "化学式は変えないで、前の係数だけいじる。左右で C と H と O の数を数えて、係数を増やしてそろえる。最後に一番小さい整数の比になっているか確かめる。",
-      "labels": { "c1": "said", "c2": "said", "c3": "said", "c4": "said" }
+      "labels": {
+        "c1": "said",
+        "c2": "said",
+        "c3": "said",
+        "c4": "said"
+      }
     },
     {
       "id": "c-one-move",
@@ -79,7 +132,12 @@
       "problem": "□CH₄ + □O₂ → □CO₂ + □H₂O",
       "answer": "1, 2, 1, 2",
       "student": "H₂O に 2 をつけて O をそろえる",
-      "labels": { "c1": "missing", "c2": "vague", "c3": "said", "c4": "missing" }
+      "labels": {
+        "c1": "missing",
+        "c2": "vague",
+        "c3": "said",
+        "c4": "missing"
+      }
     },
     {
       "id": "c-too-short",
@@ -87,7 +145,12 @@
       "problem": "□CH₄ + □O₂ → □CO₂ + □H₂O",
       "answer": "1, 2, 1, 2",
       "student": "数を合わせる",
-      "labels": { "c1": "missing", "c2": "vague", "c3": "vague", "c4": "missing" }
+      "labels": {
+        "c1": "missing",
+        "c2": "vague",
+        "c3": "vague",
+        "c4": "missing"
+      }
     },
     {
       "id": "c-subscript",
@@ -95,7 +158,421 @@
       "problem": "□CH₄ + □O₂ → □CO₂ + □H₂O",
       "answer": "1, 2, 1, 2",
       "student": "化学式の小さい数字を変えて、左右の数を合わせる",
-      "labels": { "c1": "vague", "c2": "missing", "c3": "vague", "c4": "missing" }
+      "labels": {
+        "c1": "vague",
+        "c2": "missing",
+        "c3": "vague",
+        "c4": "missing"
+      }
+    },
+    {
+      "id": "x-complete",
+      "unitId": "math-expand",
+      "problem": "(x + 3)(x − 5) を展開すると？",
+      "answer": "x² − 2x − 15",
+      "student": "x と x、x と −5、3 と x、3 と −5 を全部かける。プラスとマイナスをかけるとマイナスになる。最後に −5x と 3x をまとめて −2x にする",
+      "labels": {
+        "s1": "said",
+        "s2": "said",
+        "s3": "said"
+      }
+    },
+    {
+      "id": "x-casual",
+      "unitId": "math-expand",
+      "problem": "(x + 3)(x − 5) を展開すると？",
+      "answer": "x² − 2x − 15",
+      "student": "前のカッコの2つを、後ろのカッコの2つにそれぞれかける。マイナスが付くところは気をつける。x の項どうしは足し合わせる",
+      "labels": {
+        "s1": "said",
+        "s2": "said",
+        "s3": "said"
+      }
+    },
+    {
+      "id": "x-no-sign",
+      "unitId": "math-expand",
+      "problem": "(x + 3)(x − 5) を展開すると？",
+      "answer": "x² − 2x − 15",
+      "student": "全部かけて、同じ文字のやつをまとめる",
+      "labels": {
+        "s1": "said",
+        "s2": "missing",
+        "s3": "said"
+      }
+    },
+    {
+      "id": "x-collect-only",
+      "unitId": "math-expand",
+      "problem": "(x + 3)(x − 5) を展開すると？",
+      "answer": "x² − 2x − 15",
+      "student": "x の項をまとめると x² − 2x − 15",
+      "labels": {
+        "s1": "missing",
+        "s2": "missing",
+        "s3": "said"
+      }
+    },
+    {
+      "id": "x-answer-only",
+      "unitId": "math-expand",
+      "problem": "(x + 3)(x − 5) を展開すると？",
+      "answer": "x² − 2x − 15",
+      "student": "x² − 2x − 15",
+      "labels": {
+        "s1": "vague",
+        "s2": "vague",
+        "s3": "vague"
+      }
+    },
+    {
+      "id": "x-formula",
+      "unitId": "math-expand",
+      "problem": "(x + 3)(x − 5) を展開すると？",
+      "answer": "x² − 2x − 15",
+      "student": "(x + a)(x + b) = x² + (a + b)x + ab の公式を使う。a = 3、b = −5 で、たすと −2、かけると −15",
+      "labels": {
+        "s1": "said",
+        "s2": "vague",
+        "s3": "said"
+      }
+    },
+    {
+      "id": "x-wrong-sign",
+      "unitId": "math-expand",
+      "problem": "(x + 3)(x − 5) を展開すると？",
+      "answer": "x² − 2x − 15",
+      "student": "符号はいったん全部プラスにして計算して、最後に考える",
+      "labels": {
+        "s1": "missing",
+        "s2": "vague",
+        "s3": "missing"
+      }
+    },
+    {
+      "id": "x-dont-know",
+      "unitId": "math-expand",
+      "problem": "(x + 3)(x − 5) を展開すると？",
+      "answer": "x² − 2x − 15",
+      "student": "わからん",
+      "labels": {
+        "s1": "missing",
+        "s2": "missing",
+        "s3": "missing"
+      }
+    },
+    {
+      "id": "x-foil",
+      "unitId": "math-expand",
+      "problem": "(x + 3)(x − 5) を展開すると？",
+      "answer": "x² − 2x − 15",
+      "student": "最初どうし、外どうし、内どうし、最後どうしをかける",
+      "labels": {
+        "s1": "said",
+        "s2": "missing",
+        "s3": "missing"
+      }
+    },
+    {
+      "id": "x-2nd-short",
+      "unitId": "math-expand",
+      "problem": "(x + 3)(x − 5) を展開すると？",
+      "answer": "x² − 2x − 15",
+      "student": "全部かけて、符号に気をつけてまとめる",
+      "labels": {
+        "s1": "said",
+        "s2": "said",
+        "s3": "said"
+      },
+      "solved": [
+        "s1",
+        "s2",
+        "s3"
+      ]
+    },
+    {
+      "id": "x-2nd-unrelated",
+      "unitId": "math-expand",
+      "problem": "(x + 3)(x − 5) を展開すると？",
+      "answer": "x² − 2x − 15",
+      "student": "できた",
+      "labels": {
+        "s1": "missing",
+        "s2": "missing",
+        "s3": "missing"
+      },
+      "solved": [
+        "s1",
+        "s2",
+        "s3"
+      ]
+    },
+    {
+      "id": "x-2nd-partial",
+      "unitId": "math-expand",
+      "problem": "(x + 3)(x − 5) を展開すると？",
+      "answer": "x² − 2x − 15",
+      "student": "かけ忘れがないようにする",
+      "labels": {
+        "s1": "said",
+        "s2": "missing",
+        "s3": "missing"
+      },
+      "solved": [
+        "s1",
+        "s2",
+        "s3"
+      ]
+    },
+    {
+      "id": "f-complete",
+      "unitId": "math-factorize",
+      "problem": "x² − x − 12 を因数分解すると？",
+      "answer": "(x − 4)(x + 3)",
+      "student": "共通因数はないので、かけて −12、たして −1 になる2つの数を探す。−4 と 3。かけてマイナスだから符号は片方だけマイナスで、たしてマイナスだから大きいほうがマイナス",
+      "labels": {
+        "s1": "said",
+        "s2": "said",
+        "s3": "said"
+      }
+    },
+    {
+      "id": "f-no-common",
+      "unitId": "math-factorize",
+      "problem": "x² − x − 12 を因数分解すると？",
+      "answer": "(x − 4)(x + 3)",
+      "student": "かけて −12、たして −1 になる組を探すと −4 と 3",
+      "labels": {
+        "s1": "missing",
+        "s2": "said",
+        "s3": "vague"
+      }
+    },
+    {
+      "id": "f-sign-only",
+      "unitId": "math-factorize",
+      "problem": "x² − x − 12 を因数分解すると？",
+      "answer": "(x − 4)(x + 3)",
+      "student": "かけてマイナスになるなら、2つの数の符号はちがう",
+      "labels": {
+        "s1": "missing",
+        "s2": "missing",
+        "s3": "said"
+      }
+    },
+    {
+      "id": "f-reversed",
+      "unitId": "math-factorize",
+      "problem": "x² − x − 12 を因数分解すると？",
+      "answer": "(x − 4)(x + 3)",
+      "student": "たして −12、かけて −1 になる数を探す",
+      "labels": {
+        "s1": "missing",
+        "s2": "vague",
+        "s3": "missing"
+      }
+    },
+    {
+      "id": "f-trial",
+      "unitId": "math-factorize",
+      "problem": "x² − x − 12 を因数分解すると？",
+      "answer": "(x − 4)(x + 3)",
+      "student": "いろいろ数字を入れてみて、合うのを探す",
+      "labels": {
+        "s1": "missing",
+        "s2": "vague",
+        "s3": "missing"
+      }
+    },
+    {
+      "id": "f-answer-only",
+      "unitId": "math-factorize",
+      "problem": "x² − x − 12 を因数分解すると？",
+      "answer": "(x − 4)(x + 3)",
+      "student": "(x − 4)(x + 3)",
+      "labels": {
+        "s1": "vague",
+        "s2": "vague",
+        "s3": "vague"
+      }
+    },
+    {
+      "id": "f-common-first",
+      "unitId": "math-factorize",
+      "problem": "2x² − 2x − 24 を因数分解すると？",
+      "answer": "2(x − 4)(x + 3)",
+      "student": "まず 2 でくくって x² − x − 12 にしてから、かけて −12、たして −1 を探す",
+      "labels": {
+        "s1": "said",
+        "s2": "said",
+        "s3": "missing"
+      }
+    },
+    {
+      "id": "f-2nd-unrelated",
+      "unitId": "math-factorize",
+      "problem": "x² − x − 12 を因数分解すると？",
+      "answer": "(x − 4)(x + 3)",
+      "student": "数学きらい",
+      "labels": {
+        "s1": "missing",
+        "s2": "missing",
+        "s3": "missing"
+      },
+      "solved": [
+        "s1",
+        "s2",
+        "s3"
+      ]
+    },
+    {
+      "id": "l-complete",
+      "unitId": "math-linear-equation",
+      "problem": "3x − 5 = x + 7 を解くと？",
+      "answer": "x = 6",
+      "student": "x を左、数を右に集める。移項すると符号が変わるから 3x − x = 7 + 5 で 2x = 12。両辺を 2 で割って x = 6",
+      "labels": {
+        "e1": "said",
+        "e2": "said",
+        "e3": "said"
+      }
+    },
+    {
+      "id": "l-no-sign",
+      "unitId": "math-linear-equation",
+      "problem": "3x − 5 = x + 7 を解くと？",
+      "answer": "x = 6",
+      "student": "x を左に、数字を右に移して、2 で割る",
+      "labels": {
+        "e1": "said",
+        "e2": "missing",
+        "e3": "said"
+      }
+    },
+    {
+      "id": "l-vague-end",
+      "unitId": "math-linear-equation",
+      "problem": "3x − 5 = x + 7 を解くと？",
+      "answer": "x = 6",
+      "student": "最後に x だけにする",
+      "labels": {
+        "e1": "missing",
+        "e2": "missing",
+        "e3": "vague"
+      }
+    },
+    {
+      "id": "l-wrong-sign",
+      "unitId": "math-linear-equation",
+      "problem": "3x − 5 = x + 7 を解くと？",
+      "answer": "x = 6",
+      "student": "移項しても符号はそのままで、3x − x = 7 − 5",
+      "labels": {
+        "e1": "said",
+        "e2": "vague",
+        "e3": "missing"
+      }
+    },
+    {
+      "id": "l-balance",
+      "unitId": "math-linear-equation",
+      "problem": "3x − 5 = x + 7 を解くと？",
+      "answer": "x = 6",
+      "student": "両辺から x を引いて、両辺に 5 をたして、両辺を 2 で割る",
+      "labels": {
+        "e1": "said",
+        "e2": "vague",
+        "e3": "said"
+      }
+    },
+    {
+      "id": "l-2nd-short",
+      "unitId": "math-linear-equation",
+      "problem": "3x − 5 = x + 7 を解くと？",
+      "answer": "x = 6",
+      "student": "移項して割る",
+      "labels": {
+        "e1": "said",
+        "e2": "missing",
+        "e3": "said"
+      },
+      "solved": [
+        "e1",
+        "e2",
+        "e3"
+      ]
+    },
+    {
+      "id": "p-complete",
+      "unitId": "english-passive",
+      "problem": "Tom wrote this letter. を受動態にすると？",
+      "answer": "This letter was written by Tom.",
+      "student": "this letter を主語にする。手紙は書かれる側だから受け身にする。主語が1つで過去の文だから was、write の過去分詞 written にして、最後に by Tom",
+      "labels": {
+        "q1": "said",
+        "q2": "said",
+        "q3": "said"
+      }
+    },
+    {
+      "id": "p-no-be",
+      "unitId": "english-passive",
+      "problem": "Tom wrote this letter. を受動態にすると？",
+      "answer": "This letter was written by Tom.",
+      "student": "目的語を前に出して、動詞を過去分詞にして by を付ける",
+      "labels": {
+        "q1": "missing",
+        "q2": "said",
+        "q3": "missing"
+      }
+    },
+    {
+      "id": "p-wrong-pp",
+      "unitId": "english-passive",
+      "problem": "Tom wrote this letter. を受動態にすると？",
+      "answer": "This letter was written by Tom.",
+      "student": "be動詞の was にして、wrote はそのまま使う",
+      "labels": {
+        "q1": "vague",
+        "q2": "vague",
+        "q3": "missing"
+      }
+    },
+    {
+      "id": "p-japanese",
+      "unitId": "english-passive",
+      "problem": "Tom wrote this letter. を受動態にすると？",
+      "answer": "This letter was written by Tom.",
+      "student": "「書かれた」という意味にする",
+      "labels": {
+        "q1": "missing",
+        "q2": "vague",
+        "q3": "vague"
+      }
+    },
+    {
+      "id": "p-tense-only",
+      "unitId": "english-passive",
+      "problem": "Tom wrote this letter. を受動態にすると？",
+      "answer": "This letter was written by Tom.",
+      "student": "過去の文だから be動詞も過去にして、主語が1つだから was",
+      "labels": {
+        "q1": "said",
+        "q2": "missing",
+        "q3": "missing"
+      }
+    },
+    {
+      "id": "p-translate",
+      "unitId": "english-passive",
+      "problem": "Tom wrote this letter. を受動態にすると？",
+      "answer": "This letter was written by Tom.",
+      "student": "トムはこの手紙を書いた",
+      "labels": {
+        "q1": "missing",
+        "q2": "missing",
+        "q3": "missing"
+      }
     }
   ]
 }
