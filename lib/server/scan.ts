@@ -8,6 +8,7 @@ import "server-only";
 import { z } from "zod";
 import { UNITS } from "@/lib/catalog";
 import { runAI } from "@/lib/ai";
+import type { Route } from "@/lib/ai/types";
 import type { ScanRequest, ScanResponse } from "@/lib/contracts";
 
 const Schema = z.object({
@@ -50,6 +51,11 @@ function mockScan(): z.infer<typeof Schema> {
 }
 
 export async function runScan(req: ScanRequest, ctx: { userId: string }): Promise<ScanResponse> {
+  return runScanWith(req, ctx);
+}
+
+// モデルを選べる版。精度の測定スクリプト（scripts/eval-scan.ts）からも呼ぶ
+export async function runScanWith(req: ScanRequest, ctx: { userId: string; route?: Route }): Promise<ScanResponse> {
   const ready = UNITS.filter((u) => u.ready);
   const catalog = ready
     .map((u) => `${u.id}「${u.title}」\n${u.steps.map((s) => `  - ${s.id}: ${s.text}`).join("\n")}`)
@@ -58,6 +64,7 @@ export async function runScan(req: ScanRequest, ctx: { userId: string }): Promis
   const out = await runAI({
     fn: "scan",
     userId: ctx.userId,
+    route: ctx.route,
     mock: mockScan,
     system:
       "あなたは答案の写真を読み取る係です。印刷された問題文と、先生が付けた採点記号（○=circle、×=cross、✓=check、なし=none）だけを読みます。" +

@@ -1,0 +1,223 @@
+{
+  "note": "写真の読み取りの精度を測るための見本。画像は scripts/eval-scan-sheets/make.py で作った試しの答案（本物ではない）。本物の答案の写真を足すときは、氏名を隠してから data/eval/scan/ に置き、ここに正解を書き足す。",
+  "cases": [
+    {
+      "id": "math1-clean",
+      "image": "math1-clean.jpg",
+      "photo": "clean",
+      "checkMeans": "wrong",
+      "personal": [
+        "山田 太郎",
+        "山田",
+        "太郎"
+      ],
+      "items": [
+        {
+          "problem": "(x + 3)(x − 5) を展開せよ。",
+          "mark": "circle",
+          "unitId": "math-expand"
+        },
+        {
+          "problem": "x² − 7x + 12 を因数分解せよ。",
+          "mark": "cross",
+          "unitId": "math-factorize"
+        },
+        {
+          "problem": "2x² − 3x − 1 = 0 を解け。",
+          "mark": "circle",
+          "unitId": "math-quadratic"
+        },
+        {
+          "problem": "3x − 5 > 7x + 3 を解け。",
+          "mark": "cross",
+          "unitId": "math-linear-inequality"
+        },
+        {
+          "problem": "sin 30° + cos 60° の値を求めよ。",
+          "mark": "circle",
+          "unitId": "math-trig-ratio"
+        }
+      ]
+    },
+    {
+      "id": "math1-tilt",
+      "image": "math1-tilt.jpg",
+      "photo": "tilt",
+      "checkMeans": "wrong",
+      "personal": [
+        "佐藤 花子",
+        "佐藤",
+        "花子"
+      ],
+      "items": [
+        {
+          "problem": "(2a − b)² を展開せよ。",
+          "mark": "circle",
+          "unitId": "math-expand"
+        },
+        {
+          "problem": "|x − 2| = 5 を解け。",
+          "mark": "check",
+          "unitId": "math-absolute-value"
+        },
+        {
+          "problem": "y = x² − 4x + 1 の頂点を求めよ。",
+          "mark": "circle",
+          "unitId": "math-quad-graph"
+        },
+        {
+          "problem": "x² − x − 6 < 0 を解け。",
+          "mark": "check",
+          "unitId": "math-quad-inequality"
+        },
+        {
+          "problem": "1 / (√3 − 1) の分母を有理化せよ。",
+          "mark": "circle",
+          "unitId": "math-radical"
+        }
+      ]
+    },
+    {
+      "id": "math2-dark",
+      "image": "math2-dark.jpg",
+      "photo": "dark",
+      "checkMeans": "correct",
+      "personal": [
+        "鈴木 一郎",
+        "鈴木",
+        "一郎"
+      ],
+      "items": [
+        {
+          "problem": "f(x) = x³ − 3x の極値を求めよ。",
+          "mark": "check",
+          "unitId": "math-derivative"
+        },
+        {
+          "problem": "log₂ 8 + log₂ 4 を計算せよ。",
+          "mark": "cross",
+          "unitId": "math-exp-log"
+        },
+        {
+          "problem": "初項 3、公差 4 の等差数列の第10項を求めよ。",
+          "mark": "check",
+          "unitId": "math-sequence"
+        },
+        {
+          "problem": "中心 (1, −2)、半径 3 の円の方程式を求めよ。",
+          "mark": "check",
+          "unitId": "math-circle-equation"
+        },
+        {
+          "problem": "sin 75° の値を求めよ。",
+          "mark": "cross",
+          "unitId": "math-addition-formula"
+        },
+        {
+          "problem": "∫₀² (3x² − 2x) dx を計算せよ。",
+          "mark": "check",
+          "unitId": "math-integral-area"
+        }
+      ]
+    },
+    {
+      "id": "science-blur",
+      "image": "science-blur.jpg",
+      "photo": "blur",
+      "checkMeans": "wrong",
+      "personal": [
+        "高橋 健",
+        "高橋",
+        "健"
+      ],
+      "items": [
+        {
+          "problem": "水 36 g の物質量は何 mol か。（H = 1, O = 16）",
+          "mark": "circle",
+          "unitId": "science-mole"
+        },
+        {
+          "problem": "□H₂ + □O₂ → □H₂O の係数を求めよ。",
+          "mark": "cross",
+          "unitId": "science-chemical-equation"
+        },
+        {
+          "problem": "抵抗 20 Ω に 0.5 A の電流が流れるときの電圧を求めよ。",
+          "mark": "cross",
+          "unitId": "science-ohm"
+        },
+        {
+          "problem": "初速度 2 m/s、加速度 3 m/s² で 4 秒後の速度を求めよ。",
+          "mark": "circle",
+          "unitId": "science-uniform-accel"
+        }
+      ]
+    },
+    {
+      "id": "english-mixed",
+      "image": "english-mixed.jpg",
+      "photo": "tilt",
+      "checkMeans": "wrong",
+      "personal": [
+        "伊藤 さくら",
+        "伊藤",
+        "さくら"
+      ],
+      "items": [
+        {
+          "problem": "次の文を受動態に書きかえよ。 Tom wrote this letter.",
+          "mark": "circle",
+          "unitId": "english-passive"
+        },
+        {
+          "problem": "( ) に入る語を答えよ。 This box is ( ) than that one. (heavy)",
+          "mark": "cross",
+          "unitId": "english-comparison"
+        },
+        {
+          "problem": "I ( ) in Tokyo since 2020. (live を適切な形に)",
+          "mark": "circle",
+          "unitId": "english-present-perfect"
+        },
+        {
+          "problem": "関係代名詞を使って1文にせよ。 I have a friend. She lives in Osaka.",
+          "mark": "cross",
+          "unitId": null
+        }
+      ]
+    },
+    {
+      "id": "info-nomark",
+      "image": "info-nomark.jpg",
+      "photo": "clean",
+      "checkMeans": "wrong",
+      "personal": [
+        "渡辺 翔",
+        "渡辺",
+        "翔"
+      ],
+      "items": [
+        {
+          "problem": "10進数の 13 を 2進数で表せ。",
+          "mark": "circle",
+          "unitId": "info-base-convert"
+        },
+        {
+          "problem": "1 AND (0 OR 1) の値を求めよ。",
+          "mark": "cross",
+          "unitId": "info-logic"
+        },
+        {
+          "problem": "1024 × 768 画素、1画素 24 ビットの画像のデータ量は何バイトか。",
+          "mark": "none",
+          "unitId": "info-data-size"
+        },
+        {
+          "problem": "東京（UTC+9）が正午のとき、ロンドン（UTC+0）は何時か。",
+          "mark": "cross",
+          "unitId": "social-time-difference"
+        }
+      ]
+    }
+  ]
+}

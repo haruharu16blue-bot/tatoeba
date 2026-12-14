@@ -43,3 +43,6 @@ yarn-error.log*
 next-env.d.ts
 
 data/eval/results/
+
+# 試しの答案を作るときの途中ファイル
+scripts/eval-scan-sheets/build/
